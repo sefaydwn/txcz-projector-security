@@ -162,3 +162,8 @@ No executable path was returned for `aapt`, `aapt2`, `apktool`, `apkanalyzer`, `
 ### DEX inventory and dexdump capability (2026-12-18)
 
 `TxczSetting.apk` contains one DEX entry: `classes.dex`, 7,697,584 bytes. On-device `dexdump` is available at `/apex/com.android.art/bin/dexdump`; its help confirms support for code disassembly (`-d`), header output (`-f`/`-h`), and XML/plain layouts. No disassembly has been run yet. Next extract the DEX to `/data/local/tmp`, generate a textual dump, and locate the `TaitouService` class and method declarations before deciding whether targeted code disassembly is needed.
+
+
+### TaitouService DEX class structure (2026-12-18)
+
+Offline `dexdump` output confirms `Lcom/shzhtxcz/txbox/service/TaitouService;` is a public class in `/system/app/TxczSetting/TxczSetting.apk`, extends Android `Service`, and implements `android.hardware.SensorEventListener`. Its fields include `accelerometerSensor`, `sensorManager`, `angleArr`, `diffArr`, `currentZoom`, `diffPxChange`, and `zoomChange`. This suggests a projector sensor/angle/zoom-related function (e.g. image alignment or keystone-related behavior), but that interpretation is provisional. This class-level evidence does not indicate network activity or remote command execution. Next inspect the complete method-name list and then disassemble only relevant lifecycle/sensor methods.
