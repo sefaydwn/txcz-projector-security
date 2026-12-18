@@ -380,3 +380,15 @@ Correction to the previous suggested shell command: the five decimal offsets pre
 5. entryoff `0x00000930`, funcoff `0x000196e4` => `_func` record file offset `0x92657c` (9,594,236)
 
 The prior command output at offsets 9,591,892 etc. is not used as evidence for those first five function records. Next read the corrected `_func` record locations and decode their nameOff fields according to Go 1.19 ARM `_func` layout.
+
+
+## Final runtime-state check — 2026-12-18
+
+Latest read-only device output:
+- `/system/bin/daemon12138` exists; size 10,763,632 bytes; mode `----------` (000); owner/group `root:shell`; timestamp 2009-01-01.
+- `init.svc.daemon12138=restarting`.
+- `persist.daemon12138_switch=0`.
+- `ps -A | grep daemon12138` returned no process.
+- Recent init logs repeatedly report `cannot execv('/system/bin/daemon12138') ... Permission denied`, followed by service exit status 127 and process-group cleanup. The captured attempts recur at five-second intervals.
+- Conclusion: at the time of this check, init repeatedly attempts to start the service but execution fails; no running daemon process was found. This does not establish successful malware execution or current botnet participation.
+- Preserve the current state. Do not chmod/execute the binary or edit init configuration during this investigation. Keep the device off sensitive networks pending a backed-up remediation decision.
