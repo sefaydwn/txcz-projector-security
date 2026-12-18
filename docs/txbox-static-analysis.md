@@ -51,3 +51,19 @@ dumpsys package com.shzhtxcz.txbox
 ```
 
 For the next session, prefer obtaining the APK privately and doing offline static analysis rather than repeatedly grepping strings on-device. Do not run the app in a connected environment merely to observe behavior.
+
+## Additional DEX string-scan result (2026-12-18)
+
+A follow-up `strings` scan of the updated APK returned these additional indicators:
+
+- `doTask`, `apkInstall`, `downThenInstall`, `allowInstallApk`
+- `EXEC_CMD` and `CommandResult`
+- `boxSerial`
+- `com.shzhtxcz.txcz.action.register`
+- `InstallResultReceiver` and `UnInstallResultReceiver`
+
+The output also included Android/Java library strings such as generic `register`, `tasks`, `serial`, `PackageInstaller` and `ProcessBuilder`. These generic strings must not be interpreted as proof of a TXBOX-specific remote-control path.
+
+**Assessment:** the new names strengthen the case for investigating task dispatch, command execution, device registration, and package installation code paths. They still do not establish that server-supplied commands reach a shell, that arbitrary APKs are installed, or that identifiers/logs are uploaded. Static call-site and data-flow analysis remains necessary.
+
+**Terminal note:** the command completed despite Android terminal line-wrapping/scrollback artifacts. The output was truncated to the first 180 matching lines, so absence of a string from this output is not evidence that it is absent from the DEX.
