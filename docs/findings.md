@@ -337,3 +337,22 @@ Important architecture correction: this binary is `GOARCH=arm`, not `arm64`. Go 
 The earlier illustrative expectation `00 00 01 04` was incorrect for this ARM target; `minLC` must be 4. The already inspected candidate offsets (e.g. 609096, 612476, 613136) had nonzero bytes immediately after the magic and therefore do not match this expected header prefix. They are false positives for the pcHeader, not evidence that pclntab is absent. The full set of `f0` hits has not yet been exhaustively filtered.
 
 Next read-only test: iterate all occurrences of `f0 ff ff ff`, inspect the first 8 bytes at each offset, and print only those matching `f0 ff ff ff 00 00 04 04`, followed by 64 bytes for structural validation. A matching 8-byte prefix is necessary but not sufficient; validate subsequent counts and offsets before calling it the real pcHeader.
+
+
+## 2026-12-18 — Valid Go 1.19 ARM pcHeader candidate identified
+
+A read-only scan found a strong Go 1.18/1.19 pclntab pcHeader candidate at file offset `7,483,336` (`0x722fc8`). Its first eight bytes are `f0 ff ff ff 00 00 04 04`, matching Go 1.18–1.19 magic, zero padding, ARM instruction quantum 4, and 32-bit pointer size 4.
+
+The 32-bit ARM pcHeader fields decode as:
+- `nfunc = 0x32b7 = 12,983` (32-bit `int`)
+- `nfiles = 0x034b = 843` (32-bit `uint`)
+- `textStart = 0x00131ae4`
+- `funcnameOffset = 0x28`
+- `cuOffset = 0x000bcdf0`
+- `filetabOffset = 0x000c1fb0`
+- `pctabOffset = 0x000ccb68`
+- `pclnOffset = 0x001e9ed0`
+
+This is internally plausible: `textStart` lies near the executable `.text` VA range, and the table offsets are ordered and within the binary's size when added to the pcHeader file offset. This is now a strong pcHeader identification, pending cross-validation of the referenced tables and actual function entries. The previous interpretation of `nfunc`/`nfiles` as 64-bit fields was incorrect for this 32-bit ARM target; Go's runtime struct uses architecture-sized `int`, `uint`, and `uintptr` fields. Go 1.19 parser source documents pointer-sized decoding and Go 1.18 magic: https://sources.debian.org/src/golang-1.19/1.19.8-2/src/debug/gosym/pclntab.go ; Go runtime pcHeader layout: https://go.googlesource.com/go/%2B/c29be2d41c6c3ed78a76b4d8d8c1c22d7e0ad5b7/src/runtime/symtab.go.
+
+Next validation is read-only: inspect the referenced offsets (`pcHeader + funcnameOffset`, `+cuOffset`, `+filetabOffset`, `+pctabOffset`, `+pclnOffset`) and confirm that the pcln/function table contains monotonically increasing PCs and valid function-data offsets. Do not yet label individual file offsets as function entry points.
