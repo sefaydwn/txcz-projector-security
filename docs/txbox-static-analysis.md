@@ -157,3 +157,8 @@ A PATH check on the projector found:
 - `/system/bin/busybox`
 
 No executable path was returned for `aapt`, `aapt2`, `apktool`, `apkanalyzer`, `jadx`, `python`, or `python3`. Next determine the DEX inventory and `dexdump` usage before attempting a targeted class dump. No APK or system files were modified.
+
+
+### DEX inventory and dexdump capability (2026-12-18)
+
+`TxczSetting.apk` contains one DEX entry: `classes.dex`, 7,697,584 bytes. On-device `dexdump` is available at `/apex/com.android.art/bin/dexdump`; its help confirms support for code disassembly (`-d`), header output (`-f`/`-h`), and XML/plain layouts. No disassembly has been run yet. Next extract the DEX to `/data/local/tmp`, generate a textual dump, and locate the `TaitouService` class and method declarations before deciding whether targeted code disassembly is needed.
