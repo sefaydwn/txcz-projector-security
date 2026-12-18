@@ -127,3 +127,13 @@ No device-local IP address, MAC address, or other network identifier is included
 ## 9. Evidence limitations
 
 This report is based on owner-provided terminal output and previously recorded hash calculations. The original device image, complete APK, complete log archive, and independent reproduction are not included in this repository. Findings should be revalidated before being used for incident-response or vendor-attribution decisions.
+
+
+## 10. Device-wide filename search (2026-12-18)
+
+A read-only search was run across `/system`, `/vendor`, `/product`, `/odm`, and `/data` for regular files named `*daemon12138*` or `*prebuilt*`. The only returned paths were:
+
+- `/system/bin/daemon12138`
+- `/system/etc/init/vendor.daemon12138.rc`
+
+No additional matching regular file was found in those searched trees at the time of inspection. This is a filename-based search only: it does not rule out renamed copies, files in excluded locations, archives, deleted-but-open files, or other persistence mechanisms.
