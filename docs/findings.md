@@ -281,3 +281,46 @@ The device od rejects -tx1z (od: bad -t x1z); use od -Ax -tx1. Interactive su wo
 ### Status
 
 Build metadata is confirmed from the on-device ELF. pclntab location remains unresolved; function code addresses have not been mapped. No daemon execution, file permission changes, init edits, or network actions were performed in this step. Continue read-only and distinguish embedded capabilities/configuration from observed runtime behavior.
+
+
+## 2026-12-18 — Follow-up: expanded Go signature scan and command-handler strings
+
+### PCLNTAB byte-pattern scan
+
+The user reran a read-only search for the byte sequence `f0 ff ff ff` in `/system/bin/daemon12138`. The first 40 decimal file offsets returned were:
+
+`609096, 609376, 612476, 612696, 613136, 613336, 613376, 613396, 613516, 613616, 613636, 613776, 613876, 614236, 614256, 640300, 640408, 640480, 640516, 640716, 640804, 640860, 642028, 642064, 642136, 642444, 642604, 642640, 643036, 643504, 643576, 643684, 643720, 643756, 643792, 644080, 644424, 644640, 644728, 689536`.
+
+This is a truncated list because the command used `head -40`. These are raw signature hits only, not confirmed pclntab structures. The command searched only `f0 ff ff ff`; it did not search `f1 ff ff ff` in this run. Do not treat the expanded hit count as evidence that any hit is the actual Go table. Next step remains validation against the Go 1.19 ARM pcHeader layout and plausible offsets/counts.
+
+### Go function-name string offsets
+
+The latest `strings -t x` output explicitly confirms:
+- `0x7dbcbb` — `wg-dhcp-client/mqtt.RunHideSh`
+- `0x7dbcd9` — `wg-dhcp-client/mqtt.RunHideSh.func2`
+- `0x7dbcfd` — `wg-dhcp-client/mqtt.RunHideSh.func1`
+- `0x7dbd21` — `wg-dhcp-client/mqtt.RunShApp`
+- `0x7dbd3e` — `wg-dhcp-client/mqtt.RunShApp.func1`
+- `0x7dbead` — `wg-dhcp-client/mqtt.message_handler_cmd`
+- `0x7df1d5` — `wg-proxy/http.StartHttpProxy`
+- `0x7dfb09` — `main.startHeartbeat`
+- `0x7dfb1d` — `main.startHeartbeat.func1`
+
+These are string-table/file offsets from `strings -t x`, not code PCs. They identify named Go functions in the binary's embedded metadata/string region but do not establish that those functions ran.
+
+### Additional embedded operational/log strings observed
+
+The same output included the following strings, which strengthen the static evidence for remote task execution and management flows but remain non-runtime evidence:
+
+- Remote shell/task status text: `RunShApp from server err`, `RunShApp is over it ok`, `RunHideSh is over it ok`, `RunHideSh run it ok`, `RunHideSh run null it !! re get form server`, `RunShApp get run sh read json error`, `RunShApp get runsh from server error`, `RunShApp get null runshType from server`, `RunShApp ont run by server setting`, `RunShApp =============================== from server ok`, `get null runshType from server`, `getRunShApp run it ok`.
+- APK/task status: `runsh apk install success, get to runtime`, `runsh apk uninstall success, get to runtime`, and `ImageImport`-related text.
+- Script and payload paths/URLs: `https://sh.aibigdatausa.com/init_v2.sh`, `/data/adb/prebuilt/main`, `/data/adb/prebuilt/log.log`, `/data/adb/prebuilt/dns.log`, `/data/adb/prebuilt/down.prop`, `/data/adb/prebuilt/hide/%s/test.tar`, `/data/adb/prebuilt/runsh/init_v2.sh`, `/data/adb/prebuilt/binary/custommadebin`, `/data/adb/config/id`, `/data/adb/config/build.simulation.prop`, `/data/cells/cell%s-rw`, `/data/local/tmp/app.apk`, `/data/local/tmp/tmp.apk`, `/data/local/tmp/os/`.
+- Remote/cloud-phone related strings: `cloudPhone_manager`, `message_clould_phone_cmd`, `phone%d id=%s create cloud phone id is ok`, `dockerCell can not from server, runsh is over!!`, and QEMU/Redroid-related strings already recorded elsewhere in this report.
+- Proxy/network strings: `listen to local port(%d)`, `socks5 client without authencation`, `http proxy accept connection failure`, and `startHeartbeat to 158.247.212.209`.
+- Embedded endpoint `https://sh.aibigdatausa.com/init_v2.sh` is an additional static URL indicator; presence does not prove it was downloaded or executed on this device.
+
+### Interpretation and limitations
+
+The new output reconfirms the presence of remote-shell handler names, server-directed execution/status messages, APK install/uninstall status strings, script staging paths, heartbeat function names, and proxy-related strings. This is consistent with the previously documented remote-management/proxy/cloud-phone capabilities. It does not prove that any command was received, any APK/script was installed, or any network endpoint was contacted. The current init evidence still indicates failed execution attempts due to `/system/bin/daemon12138` mode `0000` and `execv` permission denied; no successful daemon process was observed in the earlier process snapshot.
+
+All commands in this step were read-only. No daemon execution, permission change, init edit, deletion, or network action was performed.
