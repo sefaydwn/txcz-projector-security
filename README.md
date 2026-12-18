@@ -1,28 +1,33 @@
 # TXCZ Projector Security Research
 
-**Status:** Preliminary, evidence-led investigation  
+**Status:** Ongoing, evidence-led investigation  
 **Last updated:** 2026-12-18  
-**Scope:** One RK3326-based TXCZ Android 12 projector examined by its owner.
+**Scope:** One RK3326-based TXCZ Android 12 projector, examined by its owner.
 
-This project documents a read-only security investigation into a TXCZ projector firmware image and its preinstalled software. It is intended to help other owners identify comparable indicators without assuming that every TXCZ device is infected.
+This repository is the continuity record for the investigation. It separates direct device observations, static indicators, external threat-intelligence associations, hypotheses, and unresolved questions. It does not claim that every TXCZ/RK3326 projector is affected.
 
 ## Current assessment
 
-- A file at `/system/bin/daemon12138` on the examined device was reported to have the same SHA-256 as a previously collected ARM Android sample associated with the GreedyRat malware family in external threat-intelligence material.
-- The init configuration contains a service entry for that binary. The observed init logs repeatedly show execution failing with `Permission denied` and exit status 127 because the file had mode `0000`.
-- These observations establish a strong artifact match and attempted service launches. They do **not** establish that this daemon successfully executed, that it maintained a command-and-control connection, or that every TXCZ projector is affected.
-- The TXBOX application contains code-level indicators for device registration, task models, APK install/uninstall event handling, shell utilities, log collection, and TLS trust-all helper classes. Presence of these classes does not prove that each capability is used or that the app is malicious.
+- The on-device `/system/bin/daemon12138` SHA-256 was reported to match a separately collected ARM Android sample associated with the GreedyRat family in external threat-intelligence reporting.
+- The firmware contains an init service definition for this binary. Logs repeatedly show failed execution attempts (`Permission denied`, status 127) while the file had mode `0000`.
+- No successful execution or attributable active C2 connection has been established from the evidence collected so far.
+- TXBOX version 546 contains static indicators for registration, task models, package install/uninstall handling, shell helpers, log collection, and TLS trust-all helpers. These indicators require code-path validation; they do not alone prove malicious behavior.
+- The OTA package has privileged update-related permissions, but it was observed stopped. Such permissions may be expected for a system updater.
 
-## Contents
+## Start here
 
-- [Evidence and confidence levels](docs/findings.md)
-- [Read-only reproduction guide](docs/reproduction.md)
-- [Safety and disclosure guidance](docs/safety.md)
+1. [Current handoff / next session](docs/next-session.md)
+2. [Chronological research timeline](docs/research-timeline.md)
+3. [Evidence and confidence levels](docs/findings.md)
+4. [TXBOX static-analysis notes](docs/txbox-static-analysis.md)
+5. [Known indicators and sample notes](docs/known-indicators.md)
+6. [Read-only reproduction commands](docs/reproduction.md)
+7. [Safety and disclosure guidance](docs/safety.md)
 
-## Handling policy
+## Research discipline
 
-No device serial numbers, MAC addresses, local IP addresses, account data, private logs, APKs, or executable malware samples are published here. Hashes and sanitized technical observations are preferred. Do not execute the suspicious binary or change its permissions as part of verification.
+Every new result should record: date/time, exact command, sanitized raw output, hash where relevant, interpretation, confidence, limitations, and next action. Never merge a hypothesis with an observed fact. Do not execute the suspicious binary, change its permissions, or delete evidence during verification.
 
-## Contributions
+## Privacy and artifact policy
 
-Reports from other owners are welcome if they include device/board identifiers, firmware properties, exact commands, timestamps, and sanitized outputs. Clearly distinguish direct observations from assumptions. Do not upload personal data or proprietary firmware without permission.
+Do not commit serial numbers, MAC addresses, local/public IPs belonging to the device, Wi-Fi names/passwords, account identifiers, private logs, tokens, proprietary APKs/firmware, or executable malware samples. Keep original artifacts privately and publish hashes plus sanitized observations only.
