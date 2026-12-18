@@ -46,3 +46,12 @@ The broad scan output was received. The next pending action is a narrower read-o
 ## Tooling / terminal note
 
 The device's `su` implementation rejects `su -c` with `invalid uid/gid '-c'`. The working root form was `su 0 id`; once the prompt is `#`, run commands directly without another `su`. Multi-line paste sometimes broke in the terminal, so compact single-line commands were more reliable.
+
+
+## Supplemental history received — Gemini transcript (18 Dec 2026)
+
+A user-uploaded export of the prior Gemini session was reconciled into [docs/gemini-session-reconciliation.md](gemini-session-reconciliation.md). It confirms the mode-000 permission was deliberately applied after the file was initially observed as 0755; the binary was copied to `/data/local/tmp/daemon12138.bak` and later to `/sdcard/Download/daemon12138.bak`. It also records a pre-mitigation root process (PID 855) after standby, the 12 disabled packages, Projectivy as HOME, the open unauthenticated TCP ADB listener on 3268, earlier un-attributed listeners on 12101/10121, and unresolved external socket endpoints.
+
+**Do not infer:** the earlier socket endpoints are not attributed to the daemon; UDP/53 alongside Private DNS is not, by itself, proof of DNS leakage; OEM AdService strings are not by themselves proof of botnet activity. The personal Google account's removal from the projector is not confirmed in the transcript.
+
+**Current safe continuation:** keep mode 000 and backups untouched; use root only for read-only checks. Verify whether the backup file still exists and hash it; inspect current daemon/init state; attribute any remaining listeners to PIDs; preserve Bugjaeger while the owner is actively investigating. Do not close TCP 3268 without the owner's instruction.
