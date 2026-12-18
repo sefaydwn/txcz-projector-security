@@ -190,3 +190,20 @@ A subsequent read-only `readelf` inspection dumped `.go.buildinfo` and the begin
 The build command metadata contains a custom `BUILD_OS` value describing a Linux x86_64 build host; this does not conflict with the actual Go target values `GOOS=android` and `GOARCH=arm`. The ELF header independently reports ELF32, little-endian ARM, type DYN, consistent with the earlier ARM Android PIE identification.
 
 The `.rodata` hex dump was only its first 35 lines and did not establish additional behavior. The filtered `readelf -Ws` query returned no matching dynamic symbols; this is not evidence that the Go functions are absent. Further mapping requires Go runtime function metadata/pclntab analysis or a suitable offline disassembler. The binary remains unexecuted and unmodified.
+
+
+## 2026-12-18 — Additional static strings: Chromium automation and remote task handlers
+
+A further `strings -t x` pass on `/system/bin/daemon12138` exposed additional embedded strings and Go symbol names. Available local analysis tools reported only `/system/bin/readelf`; `go`, `gofmt`, `objdump`, `llvm-objdump`, and `nm` were not found in PATH.
+
+Observed indicators:
+- Chromium automation dependencies and DevTools protocol strings: `chromedp`, `chrome_devtools_remote`, and protocol families including `Page.*`, `Network.*`, `Runtime.*`, `Input.*`, `DOM.*`, and `Debugger.*`. This supports the presence of browser automation capability in the binary; it does not establish what pages were visited or whether automation ran on this device.
+- Remote task/command strings include `RunShApp`, `RunHideSh`, `message_handler_cmd`, `message_handler_install`, and server-directed execution messages such as `RunShApp ... from server ok` and `RunHideSh run it ok`. These are static indicators of remote task handling, not proof of successful execution.
+- Heartbeat-related strings include `startHeartbeat` and the explicit URL `http://158.247.212.209/onlinedo/api/heartbeat`. This identifies an embedded endpoint; it does not prove a live connection.
+- MQTT-related string `new_mqtt_germany_client connect to iot success` is a program log message, not evidence that this device connected.
+- Additional paths include `/data/adb/prebuilt/hide/%s/test.tar`, `/data/adb/prebuilt/runsh/init_v2.sh`, `/data/adb/prebuilt/binary/custommadebin`, and `/data/adb/prebuilt/down.prop`, consistent with a staging/script/helper-binary layout.
+- The output also contains proxy/network strings and cloud-phone/QEMU/Docker indicators already documented above.
+
+The output was very large and visibly truncated in the terminal capture. The newly observed offsets (for example, `0x7db817` through `0x7dc6cd`) are string-table/file offsets, not validated function entry addresses. No disassembly or Go pclntab-based function mapping has yet been completed.
+
+Assessment remains static-only. The earlier device-state evidence remains unchanged: init attempts to start the binary, but execution fails with permission denied because the file mode is `0000`; no running daemon process was observed in the prior process snapshot.
