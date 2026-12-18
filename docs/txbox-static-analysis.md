@@ -81,3 +81,24 @@ A second read-only scan of the updated APK returned these application-relevant s
 **Interpretation:** this is stronger evidence that TXBOX contains code or dependencies related to device identifiers, task/command handling, logging, APK operations, and an HTTP API. The `get*` names do not prove values are collected; `upload*` names do not prove data is transmitted; command markers do not prove untrusted server input reaches a shell. Some strings may be unused, test-only, library-derived, or dead code. The cleartext HTTP endpoint is a transport-security concern if it is used for sensitive requests.
 
 **Next analysis:** inspect the manifest and decompiled call paths. Prioritize whether `RegisterService` sends identifiers, whether `EXEC_CMD` is parsed from a server response and passed to `ShellUtils2`/`ProcessBuilder`, whether upload methods transmit logs/APKs, and whether TLS trust-all helpers are attached to the actual HTTP client. Do not perform live command injection or execute received commands.
+## Package-manager permission and component inspection (2026-12-18)
+
+`dumpsys package com.shzhtxcz.txbox` output filtered for permissions/components showed:
+
+### Requested permissions
+- `INTERNET`, `READ_PHONE_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `REQUEST_INSTALL_PACKAGES`, `PACKAGE_USAGE_STATS`, `SET_ACTIVITY_WATCHER`.
+
+### Install-granted permissions visible in the package dump
+- High-impact entries include `INSTALL_PACKAGES`, `DELETE_PACKAGES`, `MANAGE_EXTERNAL_STORAGE`, `READ_LOGS`, `READ_PRIVILEGED_PHONE_STATE`, `QUERY_ALL_PACKAGES`, `INJECT_EVENTS`, `WRITE_SECURE_SETTINGS`, `REBOOT`, `FORCE_STOP_PACKAGES`, `INTERACT_ACROSS_USERS_FULL`, and `MASTER_CLEAR`.
+- Several additional system/privileged permissions were shown as granted. This is consistent with a privileged/system-integrated package on this firmware, but does not by itself demonstrate misuse.
+- Runtime permissions shown as granted include phone state, storage, location (including background), camera, microphone, contacts, and Bluetooth permissions. The filtered output includes package dump sections more than once; avoid treating repeated lines as distinct grants.
+
+### Resolved components
+- Receivers include `NewOnLineOrOffLineReceiver`, `UsbBroadcastReceiver`, `InstallResultReceiver`, `UnInstallResultReceiver`, and `TxBroadcastReceiver`.
+- `NewOnLineOrOffLineReceiver` is associated with `android.intent.action.BOOT_COMPLETED` and vendor action `android.intent.action.txcz.BOOT_COMPLETED`.
+- `TxBroadcastReceiver` listens for `com.txcz.myapplication.NewBlueReceiver`.
+- Services include `RegisterService`, `LogService`, and `com.blankj.utilcode.util.MessengerUtils$ServerService`.
+
+**Assessment and limitations:** the package manager's resolver tables show registered component/action associations; this filtered output does not provide a complete manifest declaration or reliably establish each component's `exported` status. Boot receiver association indicates a boot-event path exists, not that every boot run succeeds. Permission grants and service declarations establish capability/configuration, not actual behavior. Next inspect the decoded manifest for `exported`, `enabled`, `permission`, intent filters, and process attributes; then trace service entry points and call sites offline.
+
+**Safety:** do not disable these components or revoke permissions yet; determine dependencies and recovery options first.
