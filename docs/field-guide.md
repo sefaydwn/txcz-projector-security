@@ -54,7 +54,7 @@ Conclusion: at the time of this post-intervention check, init is trying and fail
 
 ## Safe next steps
 
-- Preserve the current mode-000 block; do not execute or chmod the sample.
+- Record that `0755` was the initial observed mode and `0000` was deliberately applied later by the owner as a mitigation. Do not change the current permission state during evidence collection.
 - Keep the projector off sensitive networks while investigating.
 - Reconstruct the prior remediation log: exact deleted paths, property changes, permission changes, and dates.
 - Inventory remaining init scripts, packages, OTA components, and `/data/adb` paths read-only.
