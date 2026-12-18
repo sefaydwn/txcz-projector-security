@@ -17,6 +17,7 @@ This repository is the continuity record for the investigation. It separates dir
 ## Start here
 
 0. [Illustrated casebook companion / field guide](docs/field-guide.md)
+1. [Gemini session reconciliation and device action timeline](docs/gemini-session-reconciliation.md)
 
 1. [Current handoff / next session](docs/next-session.md)
 2. [Chronological research timeline](docs/research-timeline.md)
