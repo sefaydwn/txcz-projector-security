@@ -207,3 +207,23 @@ Observed indicators:
 The output was very large and visibly truncated in the terminal capture. The newly observed offsets (for example, `0x7db817` through `0x7dc6cd`) are string-table/file offsets, not validated function entry addresses. No disassembly or Go pclntab-based function mapping has yet been completed.
 
 Assessment remains static-only. The earlier device-state evidence remains unchanged: init attempts to start the binary, but execution fails with permission denied because the file mode is `0000`; no running daemon process was observed in the prior process snapshot.
+
+
+## 2026-12-18 — daemon12138 Go build metadata
+
+Read-only inspection of `/system/bin/daemon12138` with `readelf -x .go.buildinfo` confirms Go build-info magic and Go version `go1.19.10`. Embedded build settings identify target `GOOS=android`, `GOARCH=arm`, `GOARM=7` (the separately embedded `BUILD_OS` string describes the x86_64 Linux build host, not the target).
+
+Additional embedded values:
+- Build timestamp: `2025.10.21.06.21.41`
+- Build channel: `huang15T_v2`
+- Build version: `1164`
+- DHCP server setting: `dhcp.pansy.pw:443`
+- VM monitor URL: `https://ipfly.supbox.xyz`
+- Embedded ZeroTier network ID: `4afed48f95b93266`
+- Build username: `vscode`
+- Build tags include `default,huang15T_v2`
+- `CGO_ENABLED=1`
+
+The module build-info includes `chromedp`, `grab`, `gopsutil`, Eclipse Paho MQTT, and project-local/development dependencies `wg-dhcp-client`, `wg-dhcp-common`, and `wg-proxy`. The first bytes of `.rodata` do not show the Go pclntab magic, so the function table has not yet been located. `.ARM.exidx` contains ARM unwind metadata and does not itself establish malicious behavior.
+
+Assessment: these are embedded build/configuration indicators, not proof that the configured endpoints were contacted or that the corresponding features successfully ran on this device. Continue static-only analysis; do not execute or chmod the binary.
