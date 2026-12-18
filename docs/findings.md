@@ -26,7 +26,8 @@ The reported manufacturer property was `Google`; this is not treated as reliable
 The device file `/system/bin/daemon12138` was reported with:
 
 - Size: 10,763,632 bytes
-- Mode: `0000` (no read/write/execute permission bits)
+- Original observed mode before mitigation: `0755` (`-rwxr-xr-x`).
+- Current post-mitigation mode: `0000` (`----------`), deliberately set by the owner with Gemini during the earlier investigation. This is not the firmware's original permission state.
 - Owner/group: `root:shell`
 - SELinux label: `u:object_r:system_file:s0`
 - SHA-256: `af1ecf8fc1bf25ad10763c866233e539f907ad3d7218caeddf52a7a340d896fc`
@@ -58,7 +59,7 @@ At collection time:
 - `persist.txcz.boot.enable=1`
 - `init.svc.daemon12138=restarting`
 
-The retained init logs repeatedly reported that init attempted to execute `/system/bin/daemon12138`, received `Permission denied`, and recorded exit status 127. This is evidence of repeated failed launch attempts, not successful daemon execution. The available evidence does not establish why the service repeatedly entered the restart cycle.
+After the owner changed the binary from its initially observed `0755` mode to `0000`, retained init logs repeatedly reported `Permission denied` and exit status 127. These particular failures are explained by the owner-applied permission block; they are not evidence of successful daemon execution. Earlier, before this mitigation, a root process with PID 855 was observed after standby while the property switch was 0.
 
 ## 4. TXBOX application static indicators
 
@@ -144,7 +145,7 @@ Read-only `strings`/grep inspection of `/system/bin/daemon12138` exposed extensi
 
 Additional embedded strings observed: IP `158.247.212.209` adjacent to `startHeartbeat`; URLs `https://oss.aibigdatausa.com/runapk/service.apk` and `https://cp.ketts.online/cloudPhone/pub/resendMsg`. Treat these as embedded indicators, not proof of a live connection. Earlier matching SHA-256 and family-report association remain relevant; avoid attributing every behavior in later family samples to this exact build without call-flow verification.
 
-The binary remains non-executed. Earlier on-device observation: `/system/bin/daemon12138` mode `0000`; init repeatedly logs exec permission denied, and no process was observed in the prior process snapshot. Next static-analysis focus: extract Go build metadata/symbol offsets and inspect call relationships around heartbeat, MQTT client initialization, command handlers, and proxy startup. Do not chmod, launch, or modify init configuration.
+Historical state at this point: the owner-applied mode `0000` blocked init execution and no process was present in that snapshot. The earlier pre-mitigation PID 855 observation is documented in the Gemini session reconciliation. Do not treat the blocked state as the original firmware state.
 
 
 ## 2026-12-18 — Go symbol offsets and endpoint confirmation
@@ -206,7 +207,7 @@ Observed indicators:
 
 The output was very large and visibly truncated in the terminal capture. The newly observed offsets (for example, `0x7db817` through `0x7dc6cd`) are string-table/file offsets, not validated function entry addresses. No disassembly or Go pclntab-based function mapping has yet been completed.
 
-Assessment remains static-only. The earlier device-state evidence remains unchanged: init attempts to start the binary, but execution fails with permission denied because the file mode is `0000`; no running daemon process was observed in the prior process snapshot.
+Assessment remains static-only. At the time of the later snapshot, the owner-applied mode `0000` caused init execution attempts to fail with permission denied; no running daemon process was observed in that snapshot. Earlier pre-mitigation root execution evidence is recorded separately.
 
 
 ## 2026-12-18 — daemon12138 Go build metadata
@@ -321,7 +322,7 @@ The same output included the following strings, which strengthen the static evid
 
 ### Interpretation and limitations
 
-The new output reconfirms the presence of remote-shell handler names, server-directed execution/status messages, APK install/uninstall status strings, script staging paths, heartbeat function names, and proxy-related strings. This is consistent with the previously documented remote-management/proxy/cloud-phone capabilities. It does not prove that any command was received, any APK/script was installed, or any network endpoint was contacted. The current init evidence still indicates failed execution attempts due to `/system/bin/daemon12138` mode `0000` and `execv` permission denied; no successful daemon process was observed in the earlier process snapshot.
+The new output reconfirms remote-shell handler names, server-directed execution/status messages, APK install/uninstall status strings, script staging paths, heartbeat function names, and proxy-related strings. These indicate capabilities, not proof of received commands or successful actions. Later init failures occurred after the owner-applied `0000` block. Separately, the Gemini transcript records a root process (PID 855) before that block.
 
 All commands in this step were read-only. No daemon execution, permission change, init edit, deletion, or network action was performed.
 
@@ -404,7 +405,7 @@ The latest terminal output is post-intervention evidence:
 - No daemon process appears in the supplied `ps` output.
 - Init repeatedly attempts `execv`, receives `Permission denied`, and records exit status 127, with retries about every five seconds.
 
-Interpretation: the owner-applied execute-permission block prevents the init launch attempts from successfully executing this binary at the time of the check. The restart state reflects init's repeated failed attempts; it is not evidence of a currently running daemon. The original pre-remediation permission state and the exact list of deleted files must be reconstructed from the owner's change history; do not infer them from the current mode.
+Interpretation: the owner-applied execute-permission block prevents these later init launch attempts from successfully executing the binary. The restart state reflects init's repeated failed attempts, not a currently running daemon. The Gemini transcript now establishes the original observed mode as `0755`, the deliberate later `chmod 0000`, a backup copy, and a pre-mitigation root process observation. The exact list of other deleted files remains to be reconstructed.
 
 ## 2026-12-18 — External cross-case comparison: XLab and independent HY-series device notes
 
