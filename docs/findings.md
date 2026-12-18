@@ -368,3 +368,15 @@ The candidate pcHeader at file offset `0x722fc8` was cross-validated by reading 
 - `pclntable`/functab at `0x90ce98` begins with plausible 8-byte `{entryoff, funcoff}` records: `{0, 0x195bc}`, `{0x15c, 0x19608}`, `{0x1ac, 0x1965c}`, etc.
 
 This cross-consistency strongly confirms the Go 1.19 ARM pcHeader and its table offsets. The first function's PC is derived from `textStart + entryoff` (with entryoff 0), but its name still needs to be resolved through the `_func` record at the pclntable-relative `funcoff`. Do not equate raw functab `funcoff` with a file offset; it is relative to the pclntable data base. Next step: inspect `_func` records at `pclntable_file_offset + funcoff`, decode `nameOff`, then read the corresponding NUL-terminated function-name strings from `funcname`.
+
+
+## 2026-12-18 — Correction: functab vs _func record offsets
+
+Correction to the previous suggested shell command: the five decimal offsets previously supplied (9,591,892 etc.) were not the first five `_func` record locations. The actual functab begins at file offset `0x90ce98` (9,490,072). Each 8-byte functab entry is `{entryoff uint32, funcoff uint32}`. The first five entries observed in the user's dump decode as:
+1. entryoff `0x00000000`, funcoff `0x000195bc` => `_func` record file offset `0x926454` (9,593,940)
+2. entryoff `0x0000015c`, funcoff `0x00019608` => `_func` record file offset `0x9264a0` (9,594,016)
+3. entryoff `0x000007c4`, funcoff `0x00019654` => `_func` record file offset `0x9264ec` (9,594,092)
+4. entryoff `0x0000085c`, funcoff `0x0001969c` => `_func` record file offset `0x926534` (9,594,164)
+5. entryoff `0x00000930`, funcoff `0x000196e4` => `_func` record file offset `0x92657c` (9,594,236)
+
+The prior command output at offsets 9,591,892 etc. is not used as evidence for those first five function records. Next read the corrected `_func` record locations and decode their nameOff fields according to Go 1.19 ARM `_func` layout.
