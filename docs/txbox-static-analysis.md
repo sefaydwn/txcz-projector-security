@@ -148,3 +148,12 @@ User extracted the binary Android manifest from `/system/app/TxczSetting/TxczSet
 The manifest has **not** yet been decoded. Therefore `TaitouService`'s manifest attributes (`exported`, `enabled`, `permission`, process, intent filters) remain unknown. Do not infer them from the ActivityManager record or DEX strings.
 
 Next: check for alternative local tools (`aapt2`, `apkanalyzer`, `jadx`, `dexdump`, `busybox`, `python`) and, if none are available, pull the APK privately for offline manifest/DEX analysis. Do not modify the system APK or service.
+
+
+### On-device analysis tool discovery (2026-12-18)
+
+A PATH check on the projector found:
+- `/apex/com.android.art/bin/dexdump`
+- `/system/bin/busybox`
+
+No executable path was returned for `aapt`, `aapt2`, `apktool`, `apkanalyzer`, `jadx`, `python`, or `python3`. Next determine the DEX inventory and `dexdump` usage before attempting a targeted class dump. No APK or system files were modified.
