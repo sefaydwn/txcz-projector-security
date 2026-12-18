@@ -165,3 +165,10 @@ The string-offset output included Go function-name entries at these file offsets
 Other embedded strings included the explicit URL `http://158.247.212.209/onlinedo/api/heartbeat`, the text `new_mqtt_germany_client connect to iot success`, and the previously observed APK/cloud-phone URLs. This strengthens the static evidence for heartbeat, MQTT task handling, APK installation, reverse port forwarding, and HTTP proxy functionality. The “connect to iot success” text is a program message, not independent proof that this device completed a connection.
 
 The offsets are string-table/file offsets reported by `strings -t x`; they are not yet verified executable virtual addresses or function entry points. No disassembly or control-flow analysis has been performed. Next step is read-only ELF metadata inspection with the available `readelf` utility, followed by carefully bounded byte inspection if useful. The daemon has not been executed or modified.
+
+
+## 2026-12-18 — ELF layout inspection
+
+Read-only `readelf` inspection of `/system/bin/daemon12138` reported ELF32, little-endian, ARM, type DYN (PIE/shared-object form), entry point `0x131a44`, and 11 program headers. The executable LOAD segment begins at file offset `0x130a44`, virtual address `0x00131a44`, with file/memory size `0x537f3c`. The `.text` section begins at file offset `0x130a44`, virtual address `0x00131a44`, size `0x537c40`. The `.rodata` section is at file offset `0x04a168`, virtual address `0x0004a168`, size `0x0e68dc`. The Go build metadata section `.go.buildinfo` is at file offset `0x00a0d1b0`, virtual address `0x00a101b0`, size `0x0b10`.
+
+The requested `readelf -Ws | grep` produced no matching output. This is consistent with Go application symbols not being present in the dynamic symbol table; it does not mean the functions are absent. Previously reported `strings -t x` offsets such as `0x7dfb09` are file offsets of embedded text, not verified function entry addresses. A Go pclntab/function-table analysis is still required to map function names to code addresses. No disassembly was performed and the daemon remains unexecuted and unmodified.
