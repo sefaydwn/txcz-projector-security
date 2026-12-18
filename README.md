@@ -1,36 +1,119 @@
-# TXCZ Projector Security Research
+<div align="center">
 
-**Status:** Ongoing, evidence-led investigation  
-**Last updated:** 2026-12-18  
-**Scope:** One RK3326-based TXCZ Android 12 projector, examined by its owner.
+<img src="assets/txcz-research-banner.svg" alt="TXCZ projector cybersecurity and digital forensics research banner" width="100%">
 
-This repository is the continuity record for the investigation. It separates direct device observations, static indicators, external threat-intelligence associations, hypotheses, and unresolved questions. It does not claim that every TXCZ/RK3326 projector is affected.
+# 🔎 TXCZ Projector Security Research
 
-## Current assessment
+### One device. A documented investigation. Evidence before assumptions.
 
-- The on-device `/system/bin/daemon12138` SHA-256 was reported to match a separately collected ARM Android sample associated with the GreedyRat family in external threat-intelligence reporting.
-- The binary was initially observed with mode `0755`. During prior mitigation, the owner deliberately changed it to `0000`; subsequent init attempts failed with `Permission denied` (status 127). The current mode is a mitigation state, not the firmware default.
-- No successful execution or attributable active C2 connection has been established from the evidence collected so far.
-- TXBOX version 546 contains static indicators for registration, task models, package install/uninstall handling, shell helpers, log collection, and TLS trust-all helpers. These indicators require code-path validation; they do not alone prove malicious behavior.
-- The OTA package has privileged update-related permissions, but it was observed stopped. Such permissions may be expected for a system updater.
+<p>
+  <img src="https://img.shields.io/badge/CASE-OPEN-0ea5e9?style=for-the-badge">
+  <img src="https://img.shields.io/badge/PLATFORM-ANDROID%2012-3ddc84?style=for-the-badge&logo=android&logoColor=white">
+  <img src="https://img.shields.io/badge/SOC-ROCKCHIP%20RK3326-2563eb?style=for-the-badge">
+  <img src="https://img.shields.io/badge/METHOD-STATIC%20%2B%20LIVE%20EVIDENCE-7c3aed?style=for-the-badge">
+</p>
 
-## Start here
+[📚 Casebook](docs/field-guide.md) · [🧾 Findings](docs/findings.md) · [🕒 Timeline](docs/research-timeline.md) · [🧭 Next steps](docs/next-session.md)
 
-0. [Illustrated casebook companion / field guide](docs/field-guide.md)
-1. [Gemini session reconciliation and device action timeline](docs/gemini-session-reconciliation.md)
+</div>
 
-1. [Current handoff / next session](docs/next-session.md)
-2. [Chronological research timeline](docs/research-timeline.md)
-3. [Evidence and confidence levels](docs/findings.md)
-4. [TXBOX static-analysis notes](docs/txbox-static-analysis.md)
-5. [Known indicators and sample notes](docs/known-indicators.md)
-6. [Read-only reproduction commands](docs/reproduction.md)
-7. [Safety and disclosure guidance](docs/safety.md)
+---
 
-## Research discipline
+## 🧭 What is this project?
 
-Every new result should record: date/time, exact command, sanitized raw output, hash where relevant, interpretation, confidence, limitations, and next action. Never merge a hypothesis with an observed fact. Do not execute the suspicious binary, change its permissions, or delete evidence during verification.
+This is the public research notebook for a **single TXCZ-branded RK3326 Android projector**. The investigation began after the owner noticed suspicious background behavior and identified an unfamiliar system binary named `daemon12138`.
 
-## Privacy and artifact policy
+The goal is to understand what is on this device, what it can do, what actually happened, and what can safely be done next.
 
-Do not commit serial numbers, MAC addresses, local/public IPs belonging to the device, Wi-Fi names/passwords, account identifiers, private logs, tokens, proprietary APKs/firmware, or executable malware samples. Keep original artifacts privately and publish hashes plus sanitized observations only.
+> **Scope matters:** this repository documents one examined device and its evidence. It does not claim that every TXCZ, HY-series, or RK3326 projector is infected.
+
+## 🚨 Current case snapshot
+
+| Area | Current assessment |
+|---|---|
+| Sample identity | The device binary's MD5 matches an indicator published in QiAnXin XLab's GreedyRat research. Its SHA-256 also matches a separately documented HY300 field sample. |
+| Initial file permission | `0755` was the first observed mode in the earlier session. |
+| Owner mitigation | The owner later deliberately applied `chmod 0000`. This is **not** the firmware's original permission. |
+| Later init behavior | Attempts after the permission block failed with `Permission denied` / status 127. |
+| Earlier runtime evidence | A root process (PID 855) was observed before the permission block, after standby. |
+| Active C2 attribution | Not established from the captured network snapshots. |
+| Overall status | Investigation ongoing; safe remediation and firmware provenance remain open. |
+
+<details>
+<summary>🧪 What the strongest sample match means</summary>
+
+The exact MD5 match is strong evidence that the examined binary belongs to, or is identical to a sample associated with, the GreedyRat family in the cited threat-intelligence report. It does **not** prove that every reported GreedyRat capability was used on this projector, nor does it independently prove a live command-and-control session.
+
+</details>
+
+## 🗺️ Investigation map
+
+```mermaid
+flowchart TD
+    A["📦 TXCZ RK3326 projector"] --> B["🔬 daemon12138 sample"]
+    B --> C["🧬 Hash comparison"]
+    C --> D["📚 External GreedyRat research"]
+    B --> E["🧩 Go binary / strings / build metadata"]
+    A --> F["⚙️ Init services and Android packages"]
+    A --> G["🌐 Network listeners and sockets"]
+    D --> H["🧾 Evidence assessment"]
+    E --> H
+    F --> H
+    G --> H
+    H --> I["🛡️ Safe remediation plan"]
+```
+
+## 🧰 What has been examined?
+
+<table>
+<tr><td width="52">🧬</td><td><b>Binary forensics</b><br>SHA-256 / MD5, ELF architecture, Go build metadata, pclntab, embedded strings and capability indicators.</td></tr>
+<tr><td>⚙️</td><td><b>Android startup and persistence</b><br>Init service definitions, boot triggers, properties, process state and package/service inventory.</td></tr>
+<tr><td>🌐</td><td><b>Network surface</b><br>ADB exposure, listening ports, DNS configuration and captured remote endpoints—with attribution limits clearly recorded.</td></tr>
+<tr><td>🧩</td><td><b>OEM software</b><br>TXBOX package components, privileged permissions, services and disabled packages.</td></tr>
+<tr><td>🧾</td><td><b>Independent comparison</b><br>Published GreedyRat indicators and another HY300 owner's technical field report.</td></tr>
+</table>
+
+## 📸 Casebook & research documents
+
+| Document | What you will find |
+|---|---|
+| [📖 Illustrated field guide](docs/field-guide.md) | A guided overview of the case, key evidence and safe handling |
+| [🧾 Findings & confidence](docs/findings.md) | Observations separated from interpretations and hypotheses |
+| [🕒 Research timeline](docs/research-timeline.md) | Chronological record of commands, results and interventions |
+| [🧑‍💻 Gemini session reconciliation](docs/gemini-session-reconciliation.md) | Earlier investigation history, package changes and permission timeline |
+| [🧬 TXBOX static analysis](docs/txbox-static-analysis.md) | Package, manifest and code-indicator analysis |
+| [🔍 Known indicators](docs/known-indicators.md) | Hashes, paths, domains and sample notes |
+| [🧪 Read-only reproduction](docs/reproduction.md) | Inspection commands and evidence collection notes |
+| [🛡️ Safety guidance](docs/safety.md) | Preservation, containment and remediation precautions |
+| [➡️ Next session handoff](docs/next-session.md) | The exact next tasks and unresolved questions |
+
+## 🧷 Evidence rules
+
+- **Observed** means present in a captured device output or preserved artifact.
+- **Corroborated** means supported by an independent source or a second observation.
+- **Inferred** means a technically plausible interpretation that still needs validation.
+- **Unknown** means the available evidence cannot answer the question.
+
+A string inside a binary is not proof that the related function ran. A network endpoint inside a sample is not proof that the device contacted it. A privileged permission is not, by itself, proof of malicious behavior.
+
+## 🛑 Safety status
+
+The suspicious binary is preserved as evidence and is **not to be executed**. The owner-applied mode `0000` is documented as a mitigation state. Backups, init definitions and system files should not be changed during evidence collection.
+
+The projector should remain off sensitive networks while the investigation continues. Do not flash firmware until the exact board revision and a trustworthy matching image have been established.
+
+## 🤝 Research references
+
+- [QiAnXin XLab — GreedyRat technical investigation](https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire/)
+- [Independent HY300 field report — MALWARE_FINDINGS.md](https://opencode.terrychan.org/BruBread/Hy300-Root/blob/main/MALWARE_FINDINGS.md)
+- [The Hacker News — GreedyRat coverage](https://thehackernews.com/2026/11/greedyrat-botnet-turns-hijacked-android.html)
+
+---
+
+<div align="center">
+
+**🔐 Preserve evidence. Verify every claim. Change nothing blindly.**
+
+<sub>Maintained as an owner-led device investigation · Last editorial refresh: 18 December 2026</sub>
+
+</div>
