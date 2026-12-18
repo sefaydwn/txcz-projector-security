@@ -137,3 +137,11 @@ A read-only search was run across `/system`, `/vendor`, `/product`, `/odm`, and 
 - `/system/etc/init/vendor.daemon12138.rc`
 
 No additional matching regular file was found in those searched trees at the time of inspection. This is a filename-based search only: it does not rule out renamed copies, files in excluded locations, archives, deleted-but-open files, or other persistence mechanisms.
+
+
+## 2026-12-18 — daemon12138 static string analysis (device)
+Read-only `strings`/grep inspection of `/system/bin/daemon12138` exposed extensive Go symbols under `wg-dhcp-client/mqtt` and `wg-proxy`. Observed names include `message_handler_cmd`, `RunShApp`, `RunHideSh`, `message_handler_install`, `message_handler_port_reverse_transfer`, `do_port_reverse_transfer`, `startCloudPhone`, `stopCloudPhone`, `runCloudPhone`, `dropCloudPhone`, `runJs`, `runNewShInFor`, and HTTP/SOCKS5 proxy functions. These are strong static indicators of remote task/command handling, package installation, port forwarding, cloud-phone orchestration, and proxy functionality; strings alone do not prove reachability, successful execution, or current activity.
+
+Additional embedded strings observed: IP `158.247.212.209` adjacent to `startHeartbeat`; URLs `https://oss.aibigdatausa.com/runapk/service.apk` and `https://cp.ketts.online/cloudPhone/pub/resendMsg`. Treat these as embedded indicators, not proof of a live connection. Earlier matching SHA-256 and family-report association remain relevant; avoid attributing every behavior in later family samples to this exact build without call-flow verification.
+
+The binary remains non-executed. Earlier on-device observation: `/system/bin/daemon12138` mode `0000`; init repeatedly logs exec permission denied, and no process was observed in the prior process snapshot. Next static-analysis focus: extract Go build metadata/symbol offsets and inspect call relationships around heartbeat, MQTT client initialization, command handlers, and proxy startup. Do not chmod, launch, or modify init configuration.
