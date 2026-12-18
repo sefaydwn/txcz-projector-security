@@ -140,3 +140,11 @@ New corroborating observations in the supplied ActivityManager/BatteryStats outp
 - `MyDreamService` is also listed under the same TXCZ namespace.
 
 Interpretation: the service has repeated start/launch history in BatteryStats and an active ActivityManager record; it is not merely a dormant DEX string. BatteryStats counters are aggregated historical usage, not a precise live uptime or proof of network activity. The package dump did not reveal `exported` or `permission`, so those properties remain unknown. Next inspect the APK manifest directly (e.g. extract `AndroidManifest.xml` and decode binary XML) and inspect the `TaitouService` / `MyDreamService` implementation and call sites.
+
+### Binary manifest extraction attempt (2026-12-18)
+
+User extracted the binary Android manifest from `/system/app/TxczSetting/TxczSetting.apk` to `/data/local/tmp/txcz_manifest.bin`. The file exists and is 17,944 bytes. Checks for `aapt` and `apktool` returned no executable paths, suggesting neither decoder is installed in the device shell.
+
+The manifest has **not** yet been decoded. Therefore `TaitouService`'s manifest attributes (`exported`, `enabled`, `permission`, process, intent filters) remain unknown. Do not infer them from the ActivityManager record or DEX strings.
+
+Next: check for alternative local tools (`aapt2`, `apkanalyzer`, `jadx`, `dexdump`, `busybox`, `python`) and, if none are available, pull the APK privately for offline manifest/DEX analysis. Do not modify the system APK or service.
