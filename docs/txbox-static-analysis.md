@@ -122,3 +122,10 @@ Do not stop or disable `TaitouService` during investigation.
 User ran a combined check. `ps -A | grep -iE 'tv.settings|906'` returned `system 906 ... S com.android.tv.settings`, confirming the settings process was present at the time of inspection (PID 906, UID 1000). `ls -l` confirmed `/system/app/TxczSetting/TxczSetting.apk` exists, size 11,092,719 bytes, owner root:root, mode `-rw-r--r--`.
 
 The `dumpsys package com.android.tv.settings | grep ... TaitouService` portion returned no matching line. This is inconclusive: the package dump filter did not expose a matching line; it does not prove the service class is absent from the APK. Next inspect DEX strings and the full ActivityManager service record.
+### TaitouService class confirmed in TxczSetting DEX (2026-12-18)
+
+User ran `unzip -p /system/app/TxczSetting/TxczSetting.apk classes.dex | strings | grep ... TaitouService` and obtained the DEX descriptor `Lcom/shzhtxcz/txbox/service/TaitouService;` plus `TaitouService.java`. This confirms the service class is compiled into the `TxczSetting.apk` DEX.
+
+The same command's ActivityManager dump again showed an active `ServiceRecord` for component `com.android.tv.settings/com.shzhtxcz.txbox.service.TaitouService`, owned and run by package/process `com.android.tv.settings` (UID 1000, PID 906 at earlier check), with `startRequested=true`, `stopIfKilled=false`, and `callStart=true`.
+
+Assessment: TXCZ-namespaced service code is embedded in the privileged `com.android.tv.settings` system APK and is currently represented as an active started service. This is stronger evidence of firmware-level integration than a standalone app class string. It does not by itself establish what the service does, whether it communicates externally, or whether its component is exported. Next inspect the installed package's service declaration (`cmd package dump` / manifest XML) and decompile or disassemble the `TaitouService` class to trace its `onCreate`, `onStartCommand`, receivers, network calls, and command execution.
