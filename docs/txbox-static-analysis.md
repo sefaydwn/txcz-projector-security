@@ -129,3 +129,14 @@ User ran `unzip -p /system/app/TxczSetting/TxczSetting.apk classes.dex | strings
 The same command's ActivityManager dump again showed an active `ServiceRecord` for component `com.android.tv.settings/com.shzhtxcz.txbox.service.TaitouService`, owned and run by package/process `com.android.tv.settings` (UID 1000, PID 906 at earlier check), with `startRequested=true`, `stopIfKilled=false`, and `callStart=true`.
 
 Assessment: TXCZ-namespaced service code is embedded in the privileged `com.android.tv.settings` system APK and is currently represented as an active started service. This is stronger evidence of firmware-level integration than a standalone app class string. It does not by itself establish what the service does, whether it communicates externally, or whether its component is exported. Next inspect the installed package's service declaration (`cmd package dump` / manifest XML) and decompile or disassemble the `TaitouService` class to trace its `onCreate`, `onStartCommand`, receivers, network calls, and command execution.
+### TaitouService package-dump attempt and service usage statistics (2026-12-18)
+
+`cmd package dump com.android.tv.settings | grep -i -A15 -B5 TaitouService` returned `(nothing)` for that filter. The accompanying output included ActivityManager service/task and BatteryStats sections; do not interpret those sections as output of the package-dump command or as manifest metadata.
+
+New corroborating observations in the supplied ActivityManager/BatteryStats output:
+- The active ServiceRecord remains `com.android.tv.settings/com.shzhtxcz.txbox.service.TaitouService`, running in `com.android.tv.settings`.
+- The recent task contains `com.android.tv.settings/com.shzhtxcz.txbox.MainActivity`.
+- BatteryStats lists `TaitouService` with `Running count 1`, `Started count 1` in one aggregate, and other historical aggregates show multiple starts/launches (for example `Starts: 8, launches: 6`).
+- `MyDreamService` is also listed under the same TXCZ namespace.
+
+Interpretation: the service has repeated start/launch history in BatteryStats and an active ActivityManager record; it is not merely a dormant DEX string. BatteryStats counters are aggregated historical usage, not a precise live uptime or proof of network activity. The package dump did not reveal `exported` or `permission`, so those properties remain unknown. Next inspect the APK manifest directly (e.g. extract `AndroidManifest.xml` and decode binary XML) and inspect the `TaitouService` / `MyDreamService` implementation and call sites.
