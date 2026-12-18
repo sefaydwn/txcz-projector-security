@@ -227,3 +227,57 @@ Additional embedded values:
 The module build-info includes `chromedp`, `grab`, `gopsutil`, Eclipse Paho MQTT, and project-local/development dependencies `wg-dhcp-client`, `wg-dhcp-common`, and `wg-proxy`. The first bytes of `.rodata` do not show the Go pclntab magic, so the function table has not yet been located. `.ARM.exidx` contains ARM unwind metadata and does not itself establish malicious behavior.
 
 Assessment: these are embedded build/configuration indicators, not proof that the configured endpoints were contacted or that the corresponding features successfully ran on this device. Continue static-only analysis; do not execute or chmod the binary.
+
+
+## 2026-12-18 — Go build metadata and pclntab candidate triage
+
+### On-device build metadata
+
+Read-only commands: readelf -x .go.buildinfo /system/bin/daemon12138; readelf -x .rodata /system/bin/daemon12138 | head -35; readelf -x .ARM.exidx /system/bin/daemon12138.
+
+The .go.buildinfo dump begins with Go build-info magic ff 20 47 6f and identifies Go go1.19.10. Embedded values observed:
+- Target: GOOS=android, GOARCH=arm, GOARM=7; CGO_ENABLED=1.
+- Build timestamp: 2025.10.21.06.21.41.
+- Application build channel: huang15T_v2.
+- Application build version: 1164.
+- DHCP server setting: dhcp.pansy.pw:443.
+- VM monitor URL: https://ipfly.supbox.xyz.
+- Embedded ZeroTier network ID: 4afed48f95b93266.
+- Build username: vscode.
+- Build metadata also contains a GNU/Linux x86_64 / Debian build-host description; this is distinct from the Android ARM target.
+
+Dependency metadata includes github.com/chromedp/cdproto, github.com/chromedp/chromedp, github.com/eclipse/paho.golang, github.com/cavaliergopher/grab/v3, github.com/shirou/gopsutil, and project-local wg-dhcp-client, wg-dhcp-common, and wg-proxy modules marked (devel). This supports the presence of Chromium automation, MQTT, download/system-inspection and proxy-related components in the build; dependency presence alone does not prove runtime use.
+
+Section layout reconfirmed by readelf -S:
+- .rodata: file offset 0x04a168, VA 0x0004a168, size 0x0e68dc.
+- .text: file offset 0x130a44, VA 0x00131a44, size 0x537c40.
+- .go.buildinfo: file offset 0xa0d1b0, VA 0x00a101b0, size 0x000b10.
+
+### Go pclntab signature search — unresolved
+
+A read-only grep search for byte pattern f0 ff ff ff found decimal file offsets 609096, 609376, 612476, 612696, 613136, 613336, 613376, 613396, 613516, and 613616. No hits were reported for the two other tested patterns (fa ff ff ff and fb ff ff ff).
+
+The user inspected 32 bytes at each candidate (64 bytes at 609096) using od -Ax -tx1. All candidates begin f0 ff ff ff, but following fields differ. Examples:
+- 609096: f0 ff ff ff 10 00 00 00 08 00 00 00 ...
+- 612476: f0 ff ff ff 08 00 00 00 08 00 00 00 ...
+- 613136: f0 ff ff ff 0c 00 00 00 0c 00 00 00 ...
+
+Interpretation: these are byte-pattern candidates only; none has been validated as the Go pclntab header. Do not infer the Go table is absent, and do not identify a valid table from the four-byte signature alone. The earlier assumption that the next bytes must necessarily be 00 00 01 04 was too categorical. Go 1.19 ARM layout and metadata must be checked before rejecting candidates. The .rodata start and .ARM.exidx dumps do not identify pclntab by themselves.
+
+### Function-name string offsets reconfirmed
+
+strings -t x /system/bin/daemon12138 returned:
+- 0x7dbcbb — wg-dhcp-client/mqtt.RunHideSh
+- 0x7dbd21 — wg-dhcp-client/mqtt.RunShApp
+- 0x7dbead — wg-dhcp-client/mqtt.message_handler_cmd
+- 0x7df1d5 — wg-proxy/http.StartHttpProxy
+
+These are offsets of function-name strings, not validated function entry addresses and not proof of execution. A later grep pattern did not return startHeartbeat; that does not negate the earlier recorded string evidence at 0x7dfb09.
+
+### Command compatibility
+
+The device od rejects -tx1z (od: bad -t x1z); use od -Ax -tx1. Interactive su works; avoid relying on su -c.
+
+### Status
+
+Build metadata is confirmed from the on-device ELF. pclntab location remains unresolved; function code addresses have not been mapped. No daemon execution, file permission changes, init edits, or network actions were performed in this step. Continue read-only and distinguish embedded capabilities/configuration from observed runtime behavior.
