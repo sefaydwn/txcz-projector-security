@@ -47,7 +47,8 @@ Observed file:
 
 - Path: `/system/bin/daemon12138`
 - Size: 10,763,632 bytes
-- Mode: `0000` (`----------`)
+- Initial observed mode before owner intervention: `0755` (`-rwxr-xr-x`).
+- Later mitigation mode: `0000` (`----------`), deliberately applied by the owner with Gemini; not the original firmware permission.
 - Owner/group: `root:shell`
 - SELinux label: `u:object_r:system_file:s0`
 - Reported timestamp: 2009-01-01.
@@ -79,7 +80,7 @@ Reported properties/state:
 - `init.svc.daemon12138=restarting` at some collection points.
 - `init.svc_debug_pid.daemon12138=2458` was observed once; this does not prove a live process.
 
-Logs repeatedly showed init starting the service, then `cannot execv('/system/bin/daemon12138') ... Permission denied`, followed by exit status 127 and retries at roughly five-second intervals. A process-list check did not find a matching daemon/txbox/itvbox process at that point.
+After the owner-applied `chmod 0000`, logs showed init start attempts failing with `Permission denied` / status 127 and retries at roughly five-second intervals. A later process-list check found no matching process. The Gemini transcript separately records a pre-mitigation root process (PID 855) after standby, before the mode change.
 
 Interpretation: the firmware has a service definition and attempts to launch the file, but the recorded launch attempts failed because execution was denied. No successful daemon runtime has been demonstrated. The apparent interaction between the unconditional `sys.boot_completed=1` trigger and the vendor property stop trigger needs careful init-event analysis; do not oversimplify it as proof that the property switch is ineffective in all circumstances.
 
