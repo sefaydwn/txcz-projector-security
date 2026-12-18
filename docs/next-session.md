@@ -17,17 +17,17 @@
 
 ## The exact unfinished task
 
-The last requested device command was a static string search against TXBOX 546:
+The first broad DEX string scan against TXBOX 546 has now been run. It returned additional indicators including `doTask`, `apkInstall`, `downThenInstall`, `allowInstallApk`, `EXEC_CMD`, `boxSerial`, and the custom registration action. This is documented in `docs/txbox-static-analysis.md`. These are still static strings, not proof of execution.
 
 ```sh
 unzip -p /data/app/~~rpRLy4HZ9Ud-CIEyHcxIHw==/com.shzhtxcz.txbox-TdfMUunVbMT-4evNxHEAeg==/base.apk classes.dex | strings | grep -iE 'register|task|upload|install|uninstall|shell|exec|command|deviceId|serial|macAddress|imei|logCollect|heartbeat|videoadmin|api.shzhtxcz' | head -n 180
 ```
 
-The owner has not yet supplied the output of this final command in the current conversation. Do not pretend it was received.
+The broad scan output was received. The next pending action is a narrower read-only scan for URLs, registration identifiers, task dispatch, shell, and install markers; its output has not yet been received.
 
 ## Best next actions
 
-1. Ask the owner to run the pending command and share its output, with device identifiers and tokens redacted.
+1. Obtain the output of the narrower DEX scan for URLs, `boxSerial`, task dispatch, shell, and package-install markers. Redact device identifiers and tokens.
 2. Then prioritize offline static decompilation of TXBOX 546: manifest, call sites of `RegisterService`, task parsing, `ShellUtils2`, ProcessBuilder/Runtime.exec, PackageInstaller, logging/upload code, and TLS configuration.
 3. Compare signing certificates of TXBOX system version 537 and updated version 546.
 4. Preserve a sanitized timeline of all new results and update this repository immediately after each meaningful finding.
