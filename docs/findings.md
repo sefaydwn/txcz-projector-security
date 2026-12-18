@@ -392,3 +392,33 @@ Latest read-only device output:
 - Recent init logs repeatedly report `cannot execv('/system/bin/daemon12138') ... Permission denied`, followed by service exit status 127 and process-group cleanup. The captured attempts recur at five-second intervals.
 - Conclusion: at the time of this check, init repeatedly attempts to start the service but execution fails; no running daemon process was found. This does not establish successful malware execution or current botnet participation.
 - Preserve the current state. Do not chmod/execute the binary or edit init configuration during this investigation. Keep the device off sensitive networks pending a backed-up remediation decision.
+
+
+## 2026-12-18 — Owner correction: mode 000 is a deliberate mitigation
+
+The owner clarified that the current mode `000` on `/system/bin/daemon12138` was deliberately applied during earlier remediation performed with another AI assistant, and that some files were also deleted. Therefore, the mode-000 state must not be described as an original firmware safeguard or as an automatically occurring vendor setting.
+
+The latest terminal output is post-intervention evidence:
+- The file remains present, size 10,763,632 bytes, owner/group `root:shell`, mode `000`.
+- `init.svc.daemon12138=restarting`; `persist.daemon12138_switch=0`.
+- No daemon process appears in the supplied `ps` output.
+- Init repeatedly attempts `execv`, receives `Permission denied`, and records exit status 127, with retries about every five seconds.
+
+Interpretation: the owner-applied execute-permission block prevents the init launch attempts from successfully executing this binary at the time of the check. The restart state reflects init's repeated failed attempts; it is not evidence of a currently running daemon. The original pre-remediation permission state and the exact list of deleted files must be reconstructed from the owner's change history; do not infer them from the current mode.
+
+## 2026-12-18 — External cross-case comparison: XLab and independent HY-series device notes
+
+QiAnXin XLab's 2026-11-30 GreedyRat report explicitly lists the HY320 projector running TXCZ firmware among affected device types and includes MD5 `6bbc6e975670a6505fa0eeac25ecc592` in its GreedyRat sample IOC list. This is an exact MD5 match to the examined `daemon12138` sample. The report also describes a separate A95X F3 Air firmware-update case containing a `daemon12138` sample, while explicitly stating that XLab could not reproduce the update path or determine whether a vendor update server was compromised or a vendor was involved.
+
+A separate public owner-maintained research note, BruBread/Hy300-Root `MALWARE_FINDINGS.md`, reports the same daemon SHA-256 `af1ecf8fc1bf25ad10763c866233e539f907ad3d7218caeddf52a7a340d896fc`, the same `/system/etc/init/vendor.daemon12138.rc` service definition, and observations involving `/data/adb/prebuilt`. That author reports the directory reappearing empty after deletion and a short daemon runtime on their own device, but explicitly labels the dropper conclusion as an unproven hypothesis. These observations belong to that separate device and must not be attributed to the examined projector without local evidence.
+
+Sources:
+- QiAnXin XLab, GreedyRat technical report: https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire/
+- The Hacker News coverage of XLab findings: https://thehackernews.com/2026/11/greedyrat-botnet-turns-hijacked-android.html
+- Independent owner notes: https://opencode.terrychan.org/BruBread/Hy300-Root/blob/main/MALWARE_FINDINGS.md
+
+Confidence and limitations:
+- Exact MD5 match to XLab IOC list: high confidence for sample/family association.
+- HY320 + TXCZ device-family overlap: high confidence as reported by XLab.
+- Same SHA-256/init/prebuilt path in independent owner notes: strong cross-case corroboration, but it is not an independent laboratory validation.
+- Actual C2 activity, proxy traffic, successful remote task execution, and vendor intent on this specific device: not established.
