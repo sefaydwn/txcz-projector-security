@@ -117,3 +117,8 @@ Important distinction: the class namespace contains `com.shzhtxcz.txbox`, but th
 A subsequent `ps -A | grep -iE 'txbox|shzhtxcz'` produced no matching line. This does not invalidate the ActivityManager ServiceRecord; process listing and service dump may differ in timing and process-name matching. Verify with exact process name/UID and inspect the settings APK manifest and service implementation before drawing conclusions.
 
 Do not stop or disable `TaitouService` during investigation.
+### Follow-up: TxczSetting APK and process verification (2026-12-18)
+
+User ran a combined check. `ps -A | grep -iE 'tv.settings|906'` returned `system 906 ... S com.android.tv.settings`, confirming the settings process was present at the time of inspection (PID 906, UID 1000). `ls -l` confirmed `/system/app/TxczSetting/TxczSetting.apk` exists, size 11,092,719 bytes, owner root:root, mode `-rw-r--r--`.
+
+The `dumpsys package com.android.tv.settings | grep ... TaitouService` portion returned no matching line. This is inconclusive: the package dump filter did not expose a matching line; it does not prove the service class is absent from the APK. Next inspect DEX strings and the full ActivityManager service record.
