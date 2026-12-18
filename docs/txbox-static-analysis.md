@@ -102,3 +102,18 @@ A second read-only scan of the updated APK returned these application-relevant s
 **Assessment and limitations:** the package manager's resolver tables show registered component/action associations; this filtered output does not provide a complete manifest declaration or reliably establish each component's `exported` status. Boot receiver association indicates a boot-event path exists, not that every boot run succeeds. Permission grants and service declarations establish capability/configuration, not actual behavior. Next inspect the decoded manifest for `exported`, `enabled`, `permission`, intent filters, and process attributes; then trace service entry points and call sites offline.
 
 **Safety:** do not disable these components or revoke permissions yet; determine dependencies and recovery options first.
+## TaitouService observation (2026-12-18)
+
+`dumpsys activity services com.shzhtxcz.txbox` returned an active ServiceRecord:
+- Component: `com.android.tv.settings/com.shzhtxcz.txbox.service.TaitouService`.
+- Owning package/process: `com.android.tv.settings`.
+- APK path: `/system/app/TxczSetting/TxczSetting.apk`.
+- UID: `1000`.
+- `startRequested=true`, `stopIfKilled=false`, `callStart=true`, `lastStartId=2`.
+- `recentCallingPackage=com.android.tv.settings`; boot-completed appears as the temporary allowlist reason in the service start metadata.
+
+Important distinction: the class namespace contains `com.shzhtxcz.txbox`, but the component's owning package is `com.android.tv.settings`. This is not evidence that the service belongs to the standalone `com.shzhtxcz.txbox` package. It suggests TXCZ-related functionality is integrated into the privileged settings APK.
+
+A subsequent `ps -A | grep -iE 'txbox|shzhtxcz'` produced no matching line. This does not invalidate the ActivityManager ServiceRecord; process listing and service dump may differ in timing and process-name matching. Verify with exact process name/UID and inspect the settings APK manifest and service implementation before drawing conclusions.
+
+Do not stop or disable `TaitouService` during investigation.
