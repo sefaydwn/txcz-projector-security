@@ -1,0 +1,48 @@
+# Next-session handoff
+
+**Resume point:** 2026-12-18  
+**Device:** RK3326 / Android 12 / TXCZ firmware family  
+**Repository:** `sefaydwn/txcz-projector-security`
+
+## Immediate status
+
+1. Device contains `/system/bin/daemon12138`; reported SHA-256 exactly matches the collected sample hash `af1ecf...`.
+2. The file is mode `0000`; init launch attempts fail with `Permission denied` and status 127.
+3. Init service definition and vendor property triggers remain in firmware.
+4. `persist.daemon12138_switch=0`; `persist.txcz.boot.enable=1`.
+5. No successful daemon process or attributable active C2 session has been demonstrated.
+6. `/data/adb/prebuilt` was reported empty; Magisk `service.d` and `post-fs-data.d` directories were absent.
+7. TXBOX 546 is installed as an updated APK over system version 537. Static indicators require call-path analysis.
+8. TXCZ OTA package exists but was observed stopped; its privileged permissions alone do not establish abuse.
+
+## The exact unfinished task
+
+The last requested device command was a static string search against TXBOX 546:
+
+```sh
+unzip -p /data/app/~~rpRLy4HZ9Ud-CIEyHcxIHw==/com.shzhtxcz.txbox-TdfMUunVbMT-4evNxHEAeg==/base.apk classes.dex | strings | grep -iE 'register|task|upload|install|uninstall|shell|exec|command|deviceId|serial|macAddress|imei|logCollect|heartbeat|videoadmin|api.shzhtxcz' | head -n 180
+```
+
+The owner has not yet supplied the output of this final command in the current conversation. Do not pretend it was received.
+
+## Best next actions
+
+1. Ask the owner to run the pending command and share its output, with device identifiers and tokens redacted.
+2. Then prioritize offline static decompilation of TXBOX 546: manifest, call sites of `RegisterService`, task parsing, `ShellUtils2`, ProcessBuilder/Runtime.exec, PackageInstaller, logging/upload code, and TLS configuration.
+3. Compare signing certificates of TXBOX system version 537 and updated version 546.
+4. Preserve a sanitized timeline of all new results and update this repository immediately after each meaningful finding.
+5. Investigate init event semantics and restart behavior from exact init logs/config, without changing device state.
+6. If a clean firmware is considered, first identify the exact board revision, RAM/eMMC, display controller, Wi-Fi chipset, boot/recovery method, and a verified firmware image. Do not flash generic HY300/RK3326 firmware.
+
+## Operational safety
+
+- Keep the projector disconnected from the primary home network or isolated while status is unresolved.
+- Do not enter personal credentials on it.
+- Do not execute the daemon, chmod it, delete it, or edit init files as a test.
+- Do not disable or remove OTA/TXBOX components until their dependencies and recovery path are understood.
+- Do not change SELinux to Enforcing without validating vendor policy.
+- Do not upload proprietary APKs, full firmware, private logs, serials, MACs, IPs, Wi-Fi credentials, or tokens to this public repository.
+
+## Tooling / terminal note
+
+The device's `su` implementation rejects `su -c` with `invalid uid/gid '-c'`. The working root form was `su 0 id`; once the prompt is `#`, run commands directly without another `su`. Multi-line paste sometimes broke in the terminal, so compact single-line commands were more reliable.
