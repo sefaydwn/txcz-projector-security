@@ -9,7 +9,7 @@ This repository is the continuity record for the investigation. It separates dir
 ## Current assessment
 
 - The on-device `/system/bin/daemon12138` SHA-256 was reported to match a separately collected ARM Android sample associated with the GreedyRat family in external threat-intelligence reporting.
-- The firmware contains an init service definition for this binary. Logs repeatedly show failed execution attempts (`Permission denied`, status 127) while the file had mode `0000`.
+- The binary was initially observed with mode `0755`. During prior mitigation, the owner deliberately changed it to `0000`; subsequent init attempts failed with `Permission denied` (status 127). The current mode is a mitigation state, not the firmware default.
 - No successful execution or attributable active C2 connection has been established from the evidence collected so far.
 - TXBOX version 546 contains static indicators for registration, task models, package install/uninstall handling, shell helpers, log collection, and TLS trust-all helpers. These indicators require code-path validation; they do not alone prove malicious behavior.
 - The OTA package has privileged update-related permissions, but it was observed stopped. Such permissions may be expected for a system updater.
