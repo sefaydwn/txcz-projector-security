@@ -1,0 +1,129 @@
+# Evidence log
+
+**Collection date:** 2026-12-18  
+**Device under examination:** One TXCZ-branded / unbranded projector, Rockchip RK3326, Android 12.  
+**Method:** Owner-operated, read-only shell inspection and static string inspection.  
+**Caution:** This is a single-device case study, not a prevalence study.
+
+## 1. Device properties
+
+Observed properties:
+
+| Property | Observed value |
+|---|---|
+| SoC family | Rockchip RK3326 |
+| Android release | 12 |
+| Board property | `rk30sdk` |
+| Product model property | `rk3326_sgo` |
+| TXCZ model property | `rk3326-V12_PaoTong-daemon12138` |
+| Build type | `userdebug` |
+| SELinux mode | `Permissive` |
+
+The reported manufacturer property was `Google`; this is not treated as reliable hardware-vendor attribution because Android properties can be spoofed or incorrectly populated.
+
+## 2. daemon12138 artifact
+
+The device file `/system/bin/daemon12138` was reported with:
+
+- Size: 10,763,632 bytes
+- Mode: `0000` (no read/write/execute permission bits)
+- Owner/group: `root:shell`
+- SELinux label: `u:object_r:system_file:s0`
+- SHA-256: `af1ecf8fc1bf25ad10763c866233e539f907ad3d7218caeddf52a7a340d896fc`
+- MD5: `6bbc6e975670a6505fa0eeac25ecc592`
+
+The same SHA-256 and MD5 were recorded for a separately collected file named `daemon12138.bak`. That sample was identified as a 32-bit ARM EABI5 Android PIE executable, built with Go 1.19.10 for Android/ARM, GOARM=7. Embedded build metadata included channel `huang15T_v2`, version `1164`, and build time `2025.10.21.06.21.41`.
+
+The exact MD5 was reported as present in an external GreedyRat sample listing. This is a sample-level family association, not proof that every behavior described for other GreedyRat builds applies to this exact build.
+
+## 3. Init configuration and execution status
+
+The following service definition was observed in `/system/etc/init/vendor.daemon12138.rc`:
+
+```text
+service daemon12138 /system/bin/daemon12138
+    user root
+    group root
+    seclabel u:r:su:s0
+
+on property:sys.boot_completed=1
+    start daemon12138
+```
+
+The vendor init configuration included property triggers that start the service when `persist.daemon12138_switch=1` and stop it when the property is `0`.
+
+At collection time:
+
+- `persist.daemon12138_switch=0`
+- `persist.txcz.boot.enable=1`
+- `init.svc.daemon12138=restarting`
+
+The retained init logs repeatedly reported that init attempted to execute `/system/bin/daemon12138`, received `Permission denied`, and recorded exit status 127. This is evidence of repeated failed launch attempts, not successful daemon execution. The available evidence does not establish why the service repeatedly entered the restart cycle.
+
+## 4. TXBOX application static indicators
+
+Package: `com.shzhtxcz.txbox`  
+Observed updated version: `6.26.0816.rk7pro` (version code 546)  
+Observed system version: `3.8.1014.rk7pro` (version code 537)
+
+The updated APK's reported SHA-256 was:
+
+`ad86d6bea017950b8fbf361f83086f5b7265449053bf2482b4fb570ac4716574`
+
+Static string extraction from `classes.dex` exposed these class-name indicators:
+
+- `RegisterService`
+- `TaskRequest`, `TaskResponse`, `TaskModel`
+- `DynamicInstallUninstallBroadcastReceiver`
+- `PreInstallIntentService`
+- `ShellUtils2`
+- `LogService`, `LogCollectUtils`
+- `NetManager$TrustAllCerts`
+- `NetManager$TrustAllHostnameVerifier`
+
+The APK also contained the strings:
+
+- `http://api.shzhtxcz.com/`
+- `http://api.shzhtxcz.com/videoadmin`
+- `chmod 777`
+- Android PackageInstaller and ProcessBuilder class references.
+
+These are static indicators only. They do not prove that the corresponding code paths execute, that arbitrary commands are accepted, or that data is exfiltrated. The HTTP URL merits further protocol and endpoint investigation because it is not HTTPS.
+
+## 5. Other package observations
+
+- `com.rockchip.itvbox` was reported as installed with `com.shzhtxcz.txbox` as installer.
+- The TXCZ OTA package `com.sszztxr.oott` was found under the system partition and was reported stopped at inspection time.
+- The OTA package requests powerful system permissions. Such permissions can be normal for a privileged update component and are not, by themselves, proof of malicious behavior.
+
+## 6. Network observation
+
+A single socket snapshot did not show a clearly attributable GreedyRat command-and-control connection. A point-in-time snapshot cannot rule out intermittent, dormant, encrypted, or previously active communications.
+
+No device-local IP address, MAC address, or other network identifier is included in this public report.
+
+## 7. Confidence matrix
+
+| Finding | Confidence | What it establishes |
+|---|---|---|
+| On-device daemon SHA-256 matches collected sample | High, based on reported hashes | Byte-identical file if both hash readings are accurate |
+| Sample associated with GreedyRat in external sample listing | High for sample association | The hash has been listed in that family context |
+| Init service definition references daemon | High | Firmware is configured to attempt service launch |
+| Init logs show Permission denied / status 127 | High | Recorded launch attempts failed |
+| Daemon successfully ran | Not established | No successful execution evidence |
+| Active C2 connection | Not established | No attributable connection in the available snapshot |
+| TXBOX is itself GreedyRat | Not established | Static class/string indicators are insufficient |
+| All TXCZ / RK3326 projectors are affected | Not established | Only one device was examined |
+
+## 8. Open questions
+
+1. What exact code path in TXBOX contacts `api.shzhtxcz.com`?
+2. What payloads are exchanged through the registration and task APIs?
+3. Does TXBOX invoke `ShellUtils2` or PackageInstaller in normal operation?
+4. What component installed or updated `com.rockchip.itvbox`?
+5. Is the daemon launch loop caused by init trigger interactions, and does it persist across reboot?
+6. Do other firmware builds contain the same daemon hash or init service?
+
+## 9. Evidence limitations
+
+This report is based on owner-provided terminal output and previously recorded hash calculations. The original device image, complete APK, complete log archive, and independent reproduction are not included in this repository. Findings should be revalidated before being used for incident-response or vendor-attribution decisions.
