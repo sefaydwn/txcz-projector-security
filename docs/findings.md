@@ -324,3 +324,16 @@ The same output included the following strings, which strengthen the static evid
 The new output reconfirms the presence of remote-shell handler names, server-directed execution/status messages, APK install/uninstall status strings, script staging paths, heartbeat function names, and proxy-related strings. This is consistent with the previously documented remote-management/proxy/cloud-phone capabilities. It does not prove that any command was received, any APK/script was installed, or any network endpoint was contacted. The current init evidence still indicates failed execution attempts due to `/system/bin/daemon12138` mode `0000` and `execv` permission denied; no successful daemon process was observed in the earlier process snapshot.
 
 All commands in this step were read-only. No daemon execution, permission change, init edit, deletion, or network action was performed.
+
+
+## 2026-12-18 — Go 1.19 ARM pclntab format correction and next validation
+
+Authoritative Go source confirms the pclntab magic for Go 1.18 through Go 1.19 is `0xfffffff0`, represented in this little-endian ARM binary as bytes `f0 ff ff ff`. Go 1.20 and later use `0xfffffff1`. Source: Go `internal/abi/symtab.go` documents the version mapping (https://go.dev/src/internal/abi/symtab.go); Go runtime validates `pad1=0`, `pad2=0`, `minLC=PCQuantum`, and `ptrSize=PtrSize` (https://go.dev/src/runtime/symtab.go).
+
+Important architecture correction: this binary is `GOARCH=arm`, not `arm64`. Go ARM uses `PtrSize=4` and `PCQuantum/MinLC=4` (Go architecture definition: https://go.googlesource.com/go/+/master/src/cmd/internal/sys/arch.go). Therefore the expected first 8 bytes of a valid Go 1.19 ARM pcHeader are:
+
+`f0 ff ff ff 00 00 04 04`
+
+The earlier illustrative expectation `00 00 01 04` was incorrect for this ARM target; `minLC` must be 4. The already inspected candidate offsets (e.g. 609096, 612476, 613136) had nonzero bytes immediately after the magic and therefore do not match this expected header prefix. They are false positives for the pcHeader, not evidence that pclntab is absent. The full set of `f0` hits has not yet been exhaustively filtered.
+
+Next read-only test: iterate all occurrences of `f0 ff ff ff`, inspect the first 8 bytes at each offset, and print only those matching `f0 ff ff ff 00 00 04 04`, followed by 64 bytes for structural validation. A matching 8-byte prefix is necessary but not sufficient; validate subsequent counts and offsets before calling it the real pcHeader.
