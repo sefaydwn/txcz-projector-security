@@ -172,3 +172,21 @@ The offsets are string-table/file offsets reported by `strings -t x`; they are n
 Read-only `readelf` inspection of `/system/bin/daemon12138` reported ELF32, little-endian, ARM, type DYN (PIE/shared-object form), entry point `0x131a44`, and 11 program headers. The executable LOAD segment begins at file offset `0x130a44`, virtual address `0x00131a44`, with file/memory size `0x537f3c`. The `.text` section begins at file offset `0x130a44`, virtual address `0x00131a44`, size `0x537c40`. The `.rodata` section is at file offset `0x04a168`, virtual address `0x0004a168`, size `0x0e68dc`. The Go build metadata section `.go.buildinfo` is at file offset `0x00a0d1b0`, virtual address `0x00a101b0`, size `0x0b10`.
 
 The requested `readelf -Ws | grep` produced no matching output. This is consistent with Go application symbols not being present in the dynamic symbol table; it does not mean the functions are absent. Previously reported `strings -t x` offsets such as `0x7dfb09` are file offsets of embedded text, not verified function entry addresses. A Go pclntab/function-table analysis is still required to map function names to code addresses. No disassembly was performed and the daemon remains unexecuted and unmodified.
+
+## 2026-12-18 — Go build metadata confirmation
+
+A subsequent read-only `readelf` inspection dumped `.go.buildinfo` and the beginning of `.rodata`. The build metadata independently confirms:
+
+- Go toolchain: `go1.19.10`
+- Target: `GOOS=android`, `GOARCH=arm`, `GOARM=7`
+- `CGO_ENABLED=1`
+- Build timestamp: `2025.10.21.06.21.41`
+- Build channel: `huang15T_v2`
+- Build version: `1164`
+- DHCP server build setting: `dhcp.pansy.pw:443`
+- VM monitor build setting: `https://ipfly.supbox.xyz`
+- Embedded ZeroTier network ID: `4afed48f95b93266`
+
+The build command metadata contains a custom `BUILD_OS` value describing a Linux x86_64 build host; this does not conflict with the actual Go target values `GOOS=android` and `GOARCH=arm`. The ELF header independently reports ELF32, little-endian ARM, type DYN, consistent with the earlier ARM Android PIE identification.
+
+The `.rodata` hex dump was only its first 35 lines and did not establish additional behavior. The filtered `readelf -Ws` query returned no matching dynamic symbols; this is not evidence that the Go functions are absent. Further mapping requires Go runtime function metadata/pclntab analysis or a suitable offline disassembler. The binary remains unexecuted and unmodified.
