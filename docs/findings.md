@@ -356,3 +356,15 @@ The 32-bit ARM pcHeader fields decode as:
 This is internally plausible: `textStart` lies near the executable `.text` VA range, and the table offsets are ordered and within the binary's size when added to the pcHeader file offset. This is now a strong pcHeader identification, pending cross-validation of the referenced tables and actual function entries. The previous interpretation of `nfunc`/`nfiles` as 64-bit fields was incorrect for this 32-bit ARM target; Go's runtime struct uses architecture-sized `int`, `uint`, and `uintptr` fields. Go 1.19 parser source documents pointer-sized decoding and Go 1.18 magic: https://sources.debian.org/src/golang-1.19/1.19.8-2/src/debug/gosym/pclntab.go ; Go runtime pcHeader layout: https://go.googlesource.com/go/%2B/c29be2d41c6c3ed78a76b4d8d8c1c22d7e0ad5b7/src/runtime/symtab.go.
 
 Next validation is read-only: inspect the referenced offsets (`pcHeader + funcnameOffset`, `+cuOffset`, `+filetabOffset`, `+pctabOffset`, `+pclnOffset`) and confirm that the pcln/function table contains monotonically increasing PCs and valid function-data offsets. Do not yet label individual file offsets as function entry points.
+
+
+## 2026-12-18 — Cross-validation of Go pclntab tables
+
+The candidate pcHeader at file offset `0x722fc8` was cross-validated by reading all five referenced regions using the decoded 32-bit ARM offsets:
+- `funcname` at file offset `0x722ff0` begins with readable Go symbol strings: `internal/cpu.Initialize`, `internal/cpu.doinit`, `internal/cpu.isSet`.
+- `cutab` at `0x7dfdb8` contains plausible 32-bit compilation-unit table values.
+- `filetab` at `0x7e4f78` contains source paths including `/usr/local/go/src/internal/cpu/cpu.go`.
+- `pctab` at `0x7efb30` contains plausible PC-value table bytes.
+- `pclntable`/functab at `0x90ce98` begins with plausible 8-byte `{entryoff, funcoff}` records: `{0, 0x195bc}`, `{0x15c, 0x19608}`, `{0x1ac, 0x1965c}`, etc.
+
+This cross-consistency strongly confirms the Go 1.19 ARM pcHeader and its table offsets. The first function's PC is derived from `textStart + entryoff` (with entryoff 0), but its name still needs to be resolved through the `_func` record at the pclntable-relative `funcoff`. Do not equate raw functab `funcoff` with a file offset; it is relative to the pclntable data base. Next step: inspect `_func` records at `pclntable_file_offset + funcoff`, decode `nameOff`, then read the corresponding NUL-terminated function-name strings from `funcname`.
