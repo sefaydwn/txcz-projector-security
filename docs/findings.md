@@ -145,3 +145,23 @@ Read-only `strings`/grep inspection of `/system/bin/daemon12138` exposed extensi
 Additional embedded strings observed: IP `158.247.212.209` adjacent to `startHeartbeat`; URLs `https://oss.aibigdatausa.com/runapk/service.apk` and `https://cp.ketts.online/cloudPhone/pub/resendMsg`. Treat these as embedded indicators, not proof of a live connection. Earlier matching SHA-256 and family-report association remain relevant; avoid attributing every behavior in later family samples to this exact build without call-flow verification.
 
 The binary remains non-executed. Earlier on-device observation: `/system/bin/daemon12138` mode `0000`; init repeatedly logs exec permission denied, and no process was observed in the prior process snapshot. Next static-analysis focus: extract Go build metadata/symbol offsets and inspect call relationships around heartbeat, MQTT client initialization, command handlers, and proxy startup. Do not chmod, launch, or modify init configuration.
+
+
+## 2026-12-18 — Go symbol offsets and endpoint confirmation
+
+A further read-only inspection used `strings -t x` on the on-device binary. The command lookup found `/system/bin/readelf`; the queried `go`, `gofmt`, `llvm-objdump`, `objdump`, `nm`, and `llvm-readelf` tools did not print paths.
+
+The string-offset output included Go function-name entries at these file offsets (hex):
+
+| Offset | Embedded Go function name |
+|---|---|
+| `0x7dbd21` | `wg-dhcp-client/mqtt.RunShApp` |
+| `0x7dbead` | `wg-dhcp-client/mqtt.message_handler_cmd` |
+| `0x7dc6cd` | `wg-dhcp-client/mqtt.message_handler_install` |
+| `0x7dc911` | `wg-dhcp-client/mqtt.message_handler_port_reverse_transfer` |
+| `0x7df1d5` | `wg-proxy/http.StartHttpProxy` |
+| `0x7dfb09` | `main.startHeartbeat` |
+
+Other embedded strings included the explicit URL `http://158.247.212.209/onlinedo/api/heartbeat`, the text `new_mqtt_germany_client connect to iot success`, and the previously observed APK/cloud-phone URLs. This strengthens the static evidence for heartbeat, MQTT task handling, APK installation, reverse port forwarding, and HTTP proxy functionality. The “connect to iot success” text is a program message, not independent proof that this device completed a connection.
+
+The offsets are string-table/file offsets reported by `strings -t x`; they are not yet verified executable virtual addresses or function entry points. No disassembly or control-flow analysis has been performed. Next step is read-only ELF metadata inspection with the available `readelf` utility, followed by carefully bounded byte inspection if useful. The daemon has not been executed or modified.
