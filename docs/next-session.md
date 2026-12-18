@@ -7,7 +7,7 @@
 ## Immediate status
 
 1. Device contains `/system/bin/daemon12138`; reported SHA-256 exactly matches the collected sample hash `af1ecf...`.
-2. The file is mode `0000`; init launch attempts fail with `Permission denied` and status 127.
+2. The file was initially observed as `0755`; the owner later deliberately applied `chmod 0000` as a mitigation. Subsequent init launch attempts failed with `Permission denied` and status 127.
 3. Init service definition and vendor property triggers remain in firmware.
 4. `persist.daemon12138_switch=0`; `persist.txcz.boot.enable=1`.
 5. No successful daemon process or attributable active C2 session has been demonstrated.
@@ -54,4 +54,4 @@ A user-uploaded export of the prior Gemini session was reconciled into [docs/gem
 
 **Do not infer:** the earlier socket endpoints are not attributed to the daemon; UDP/53 alongside Private DNS is not, by itself, proof of DNS leakage; OEM AdService strings are not by themselves proof of botnet activity. The personal Google account's removal from the projector is not confirmed in the transcript.
 
-**Current safe continuation:** keep mode 000 and backups untouched; use root only for read-only checks. Verify whether the backup file still exists and hash it; inspect current daemon/init state; attribute any remaining listeners to PIDs; preserve Bugjaeger while the owner is actively investigating. Do not close TCP 3268 without the owner's instruction.
+**Current safe continuation:** preserve the owner-applied mode `0000` and backups untouched; do not describe `0000` as the firmware default. Use root only for read-only checks. Verify whether the backup file still exists and hash it; inspect current daemon/init state; attribute any remaining listeners to PIDs; preserve Bugjaeger while the owner is actively investigating. Do not close TCP 3268 without the owner's instruction.
