@@ -67,3 +67,17 @@ The output also included Android/Java library strings such as generic `register`
 **Assessment:** the new names strengthen the case for investigating task dispatch, command execution, device registration, and package installation code paths. They still do not establish that server-supplied commands reach a shell, that arbitrary APKs are installed, or that identifiers/logs are uploaded. Static call-site and data-flow analysis remains necessary.
 
 **Terminal note:** the command completed despite Android terminal line-wrapping/scrollback artifacts. The output was truncated to the first 180 matching lines, so absence of a string from this output is not evidence that it is absent from the DEX.
+## Focused DEX string scan (2026-12-18)
+
+A second read-only scan of the updated APK returned these application-relevant strings:
+
+- API bases/paths: `http://api.shzhtxcz.com/`, `http://api.shzhtxcz.com/videoadmin`, `videoadmin/tv/upload/problem1`, `videoadmin/tv/upload/problemdate`
+- Device-identifier method names: `getDeviceId`, `getIMEI`, `getImei`, `getMacAddress`, `getMacAddressByFile`, `getMacAddressByInetAddress`, `getMacAddressByNetworkInterface`, `getMacAddressByWifiInfo`, `getSerial`, `getUniqueDeviceId`, `getUniqueDeviceIdReal`
+- Serial-related strings: `boxSerial`, `mygod_serial`, `ro.serialno`
+- Command-related strings: `EXEC_CMD`, `exec_cmd`, `val$commands`, `commandResult`
+- Upload/log/package strings: `uploadApk`, `uploadlog`, `readUploadLog`, `getUploadAppInfo`, `upload error`, `upload success`, `apkInstall`, `downThenInstall`, `xapkInstall`, `allowInstallApk`, `doTask`
+- Registration-related strings: `RegisterService`, `isRegistered`, `testRegisterService`, `com.shzhtxcz.txcz.action.register`
+
+**Interpretation:** this is stronger evidence that TXBOX contains code or dependencies related to device identifiers, task/command handling, logging, APK operations, and an HTTP API. The `get*` names do not prove values are collected; `upload*` names do not prove data is transmitted; command markers do not prove untrusted server input reaches a shell. Some strings may be unused, test-only, library-derived, or dead code. The cleartext HTTP endpoint is a transport-security concern if it is used for sensitive requests.
+
+**Next analysis:** inspect the manifest and decompiled call paths. Prioritize whether `RegisterService` sends identifiers, whether `EXEC_CMD` is parsed from a server response and passed to `ShellUtils2`/`ProcessBuilder`, whether upload methods transmit logs/APKs, and whether TLS trust-all helpers are attached to the actual HTTP client. Do not perform live command injection or execute received commands.
