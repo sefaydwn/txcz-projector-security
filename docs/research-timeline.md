@@ -1,6 +1,6 @@
 # Research timeline and continuity record
 
-**Last updated:** 2026-12-18  
+**Last updated:** 2026-12-19  
 **Purpose:** Preserve the investigation state across ChatGPT context limits. This is a curated summary of the owner's supplied terminal output and earlier analysis, not a substitute for original forensic evidence.
 
 ## 1. Device identification
@@ -166,3 +166,8 @@ The owner supplied three ChatGPT share links for older parts of the investigatio
 This repository is `sefaydwn/txcz-projector-security`. A previous copy of the project was retained in `sefaydwn/open-source-lab` under `projects/txcz-projector-audit/` as a backup. Do not delete the backup until the owner explicitly requests it and migration integrity is rechecked.
 
 The owner wants a durable record so the investigation can resume without repeating completed work. Update this repository after meaningful findings; do not create a new repo or restart the analysis unless requested.
+
+
+## 2026-12-19 — Bugjaeger logcat
+
+Sanitized review: [logcat-analysis-2026-12-19.md](logcat-analysis-2026-12-19.md). The 7,457-line export records 160 `daemon12138` init attempts, all failing with `Permission denied` / status 127 at roughly five-second intervals. It also records successful DoT queries, unauthenticated ADB transport state, Bugjaeger/scrcpy-consistent diagnostics, and audit loss up to `9735`. Raw log omitted from the public repository because it contains device/network identifiers.
