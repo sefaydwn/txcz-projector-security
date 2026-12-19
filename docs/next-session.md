@@ -55,3 +55,14 @@ A user-uploaded export of the prior Gemini session was reconciled into [docs/gem
 **Do not infer:** the earlier socket endpoints are not attributed to the daemon; UDP/53 alongside Private DNS is not, by itself, proof of DNS leakage; OEM AdService strings are not by themselves proof of botnet activity. The personal Google account's removal from the projector is not confirmed in the transcript.
 
 **Current safe continuation:** preserve the owner-applied mode `0000` and backups untouched; do not describe `0000` as the firmware default. Use root only for read-only checks. Verify whether the backup file still exists and hash it; inspect current daemon/init state; attribute any remaining listeners to PIDs; preserve Bugjaeger while the owner is actively investigating. Do not close TCP 3268 without the owner's instruction.
+
+
+## Supplemental evidence received — 2026-12-19
+
+A sanitized review of the latest Bugjaeger logcat export is in [docs/logcat-analysis-2026-12-19.md](logcat-analysis-2026-12-19.md).
+
+New evidence: 160 init launch attempts for `daemon12138` from 04:46:16 to 04:59:32, each blocked by `Permission denied` and status 127; two successful DNS-over-TLS queries; an `adbd` log stating `authentication not required`; two scrcpy server processes consistent with Bugjaeger diagnostics; and audit loss reaching `audit_lost=9735` with `rate limit exceeded`.
+
+Do not interpret the failed init PIDs as successful daemon processes. The ADB message alone does not prove internet exposure. The logcat export is not a packet capture and contains insufficient data to exclude intermittent or encrypted traffic. The raw archive was not committed because it includes device/network identifiers.
+
+Next step: correlate current daemon metadata/init state, process list and TCP listeners using read-only commands while preserving the active Bugjaeger connection. Do not modify the daemon, init files, ADB configuration or backups.
