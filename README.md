@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/METHOD-STATIC%20%2B%20LIVE%20EVIDENCE-7c3aed?style=for-the-badge">
 </p>
 
-[📚 Casebook](docs/field-guide.md) · [🧾 Findings](docs/findings.md) · [🕒 Timeline](docs/research-timeline.md) · [🧭 Next steps](docs/next-session.md)
+[📚 Casebook](docs/field-guide.md) · [🧾 Findings](docs/findings.md) · [🕒 Timeline](docs/research-timeline.md) · [🧭 Next steps](docs/next-session.md) · [📟 Logcat review](docs/logcat-analysis-2026-12-19.md)
 
 </div>
 
@@ -85,6 +85,7 @@ flowchart TD
 | [🔍 Known indicators](docs/known-indicators.md) | Hashes, paths, domains and sample notes |
 | [🧪 Read-only reproduction](docs/reproduction.md) | Inspection commands and evidence collection notes |
 | [🛡️ Safety guidance](docs/safety.md) | Preservation, containment and remediation precautions |
+| [📟 Logcat review — 2026-12-19](docs/logcat-analysis-2026-12-19.md) | 7,457-line Bugjaeger logcat review: daemon restart loop, DoT, ADB/scrcpy and audit limits |
 | [➡️ Next session handoff](docs/next-session.md) | The exact next tasks and unresolved questions |
 
 ## 🧷 Evidence rules
@@ -114,6 +115,6 @@ The projector should remain off sensitive networks while the investigation conti
 
 **🔐 Preserve evidence. Verify every claim. Change nothing blindly.**
 
-<sub>Maintained as an owner-led device investigation · Last editorial refresh: 18 December 2026</sub>
+<sub>Maintained as an owner-led device investigation · Last editorial refresh: 19 December 2026</sub>
 
 </div>
