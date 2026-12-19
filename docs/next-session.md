@@ -66,3 +66,12 @@ New evidence: 160 init launch attempts for `daemon12138` from 04:46:16 to 04:59:
 Do not interpret the failed init PIDs as successful daemon processes. The ADB message alone does not prove internet exposure. The logcat export is not a packet capture and contains insufficient data to exclude intermittent or encrypted traffic. The raw archive was not committed because it includes device/network identifiers.
 
 Next step: correlate current daemon metadata/init state, process list and TCP listeners using read-only commands while preserving the active Bugjaeger connection. Do not modify the daemon, init files, ADB configuration or backups.
+
+
+## Owner observation — remote power-off / red LED state (2026-12-19)
+
+The owner reports that pressing the remote power button twice makes the projected image/light turn off and the device indicator becomes red, which had previously been interpreted as the projector being fully powered off. However, while the indicator is red and there is no projected image, the owner can still interact with the Android device through the connected diagnostic/control setup and use it normally.
+
+**Working interpretation (not yet verified):** the remote command may place the projector into a display/light-source-off or standby state while the Android SoC remains powered and operational. Do not call this a full shutdown until verified. This may explain why a daemon process (PID 855) was observed after standby in the earlier pre-mitigation session; it does not, by itself, prove malware persistence or autonomous restart.
+
+**Read-only verification plan:** compare Android uptime, boot ID, kernel boot timestamp, process continuity, and init service state immediately before and after the remote power action. Record the LED state and whether the projection engine is off. If uptime and boot ID remain unchanged, that supports a standby/display-off transition rather than a full reboot. Do not change daemon permissions, init configuration, or power-management properties during this test.
