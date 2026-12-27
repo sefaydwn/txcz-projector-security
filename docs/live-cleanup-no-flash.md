@@ -152,3 +152,33 @@ The owner ran the read-only Stage 2 checks and supplied the output. Observed:
 - The init references remain: `/system/etc/init/vendor.daemon12138.rc` defines the service and a boot-completed start action; `/vendor/etc/init/hw/init.rk30board.rc` contains the property-based start/stop actions at lines 277–280.
 
 Interpretation and next step: runtime daemon containment is confirmed for this snapshot; TXCZ is already disabled for user 0 and is not the current HOME launcher. Do not clear its data or remove related packages yet. The prior observation of `com.shzhtxcz.txbox.service.TaitouService` hosted under `com.android.tv.settings` remains a separate dependency question; the current grep of TXCZ's own package dump does not resolve it. The persistent init definitions remain the main unresolved autostart path. Further changes should wait until the boot trigger and TV settings service dependency are checked.
+
+
+## Stage 3 read-only findings — boot trigger and TV settings — 2026-12-27
+
+The owner supplied output from the follow-up checks:
+
+- `sys.boot_completed=1`, `persist.daemon12138_switch=0`, and `init.svc.daemon12138=stopped` at the time of inspection.
+- `/system/etc/init/vendor.daemon12138.rc` contains:
+  ```
+  service daemon12138 /system/bin/daemon12138
+      user root
+      group root
+      seclabel u:r:su:s0
+
+  on property:sys.boot_completed=1
+      start daemon12138
+  ```
+- `/vendor/etc/init/hw/init.rk30board.rc` contains the separate property actions:
+  ```
+  on property:persist.daemon12138_switch=1
+      start daemon12138
+  on property:persist.daemon12138_switch=0
+      stop daemon12138
+  ```
+- This confirms two distinct init actions: a boot-completed start action and a property-controlled start/stop action. The snapshot currently shows the service stopped, but it does not prove the boot-completed action is harmless on the next boot. The ordering/timing of the two actions and the effect of the current mode-0000 binary must not be inferred solely from these file excerpts.
+- The runtime service table shows `com.android.tv.settings/com.shzhtxcz.txbox.service.TaitouService` as a started service in process `com.android.tv.settings`, PID 919, with APK `/system/app/TxczSetting/TxczSetting.apk`, `startRequested=true`, and a boot-completed allow-list reason. This is evidence that the service is active in the TV Settings process.
+- The earlier package-dump grep against `com.android.tv.settings` did not return a matching declaration. The runtime ServiceRecord is stronger evidence of activity than the package grep, but the output does not establish what the service does or whether it is required for projector controls.
+- No init files were edited. No package was newly disabled, no package data was cleared, and no files were deleted in this stage.
+
+Interpretation: retain the current runtime containment. Do not edit the init definitions or disable `com.android.tv.settings` / TXCZ-related system components until their implementation and device-control dependencies are understood. Next checks should inspect the TxczSetting APK/package metadata and service-specific runtime details, while continuing to monitor `init.svc.daemon12138` and the daemon process list. A reboot test is not recommended until the user understands that the boot-completed init rule may attempt to start the daemon again.
