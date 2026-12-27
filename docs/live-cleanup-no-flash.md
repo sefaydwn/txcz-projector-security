@@ -125,7 +125,6 @@ Record the device as **contained / best-effort cleaned**, not fully clean, unles
 
 Status: procedure documented; device cleanup has not yet been performed by this document.
 
-
 ## Live execution result — 2026-12-27
 
 The owner ran Stage 1 from a root shell and supplied the terminal output. Observed results:
@@ -138,3 +137,18 @@ The owner ran Stage 1 from a root shell and supplied the terminal output. Observ
 - `init.svc_debug_pid.daemon12138` was empty in the post-stop check.
 
 Interpretation: the native init service was successfully stopped at the time of the check, and no daemon process was visible. The binary and init definitions remain; this is runtime containment, not eradication. The next required step is the read-only Stage 2 inventory before considering any TXCZ package changes.
+
+## Stage 2 inventory result — 2026-12-27
+
+The owner ran the read-only Stage 2 checks and supplied the output. Observed:
+
+- Updated TXCZ package path: `/data/app/~~rpRLy4HZ9Ud-CIEyHcxIHw==/com.shzhtxcz.txbox-TdfMUunVbMT-4evNxHEAeg==/base.apk`.
+- Updated package version: `6.26.0816.rk7pro`, versionCode `546`. The factory package record is version `3.8.1014.rk7pro`, versionCode `537`.
+- The updated package's user-0 state reports `enabled=3`; `pm list packages -d` also lists `com.shzhtxcz.txbox`. On this Android package-manager output, this indicates the package is already disabled for user 0. Do not issue another disable command as if it were currently enabled.
+- The current HOME resolver points to `com.spocky.projengmenu/.ui.home.MainActivity`, not TXCZ.
+- The TXCZ package dump lists receivers for online/offline, USB, install/uninstall results and a TX broadcast action, plus service resolver entries for `RegisterService`, `LogService`, and `MessengerUtils$ServerService`. Resolver/manifest registration is not proof that these services are currently running.
+- The disabled-package listing also includes `com.aispeech.tvui`, `com.shzhtxcz.txbox.launcher`, and `com.rockchip.itvbox`; this output alone does not establish why they were disabled or whether they are safe to remove.
+- The daemon remains `stopped`, the switch property remains `0`, and the process filter returned no matching daemon/TXCZ/Redroid/QEMU/ZeroTier processes at the time of the check.
+- The init references remain: `/system/etc/init/vendor.daemon12138.rc` defines the service and a boot-completed start action; `/vendor/etc/init/hw/init.rk30board.rc` contains the property-based start/stop actions at lines 277–280.
+
+Interpretation and next step: runtime daemon containment is confirmed for this snapshot; TXCZ is already disabled for user 0 and is not the current HOME launcher. Do not clear its data or remove related packages yet. The prior observation of `com.shzhtxcz.txbox.service.TaitouService` hosted under `com.android.tv.settings` remains a separate dependency question; the current grep of TXCZ's own package dump does not resolve it. The persistent init definitions remain the main unresolved autostart path. Further changes should wait until the boot trigger and TV settings service dependency are checked.
