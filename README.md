@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/METHOD-STATIC%20%2B%20LIVE%20EVIDENCE-7c3aed?style=for-the-badge">
 </p>
 
-[📚 Casebook](docs/field-guide.md) · [🧾 Findings](docs/findings.md) · [🕒 Timeline](docs/research-timeline.md) · [🧭 Next steps](docs/next-session.md) · [📟 Logcat review](docs/logcat-analysis-2026-12-19.md) · [🧪 Live analysis — 2026-12-27](docs/live-analysis-2026-12-27.md)
+[📚 Casebook](docs/field-guide.md) · [🧾 Findings](docs/findings.md) · [🕒 Timeline](docs/research-timeline.md) · [🧭 Next steps](docs/next-session.md) · [📟 Logcat review](docs/logcat-analysis-2026-12-19.md) · [🧪 Live analysis — 2026-12-27](docs/live-analysis-2026-12-27.md) · [🛡️ Cleanup & recovery plan](docs/cleanup-and-recovery-plan.md)
 
 </div>
 
@@ -87,6 +87,7 @@ flowchart TD
 | [🛡️ Safety guidance](docs/safety.md) | Preservation, containment and remediation precautions |
 | [📟 Logcat review — 2026-12-19](docs/logcat-analysis-2026-12-19.md) | 7,457-line Bugjaeger logcat review: daemon restart loop, DoT, ADB/scrcpy and audit limits |
 | [🧪 Live analysis — 2026-12-27](docs/live-analysis-2026-12-27.md) | Latest daemon PID/service checks and factory-versus-updated TXCZ APK/DEX comparison |
+| [🛡️ Cleanup & recovery plan](docs/cleanup-and-recovery-plan.md) | Safe containment, exact-firmware requirements, clean reinstall and post-flash verification checklist |
 | [➡️ Next session handoff](docs/next-session.md) | The exact next tasks and unresolved questions |
 
 ## 🧷 Evidence rules
