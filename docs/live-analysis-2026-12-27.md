@@ -171,3 +171,40 @@ The owner ran a focused strings scan over classes.dex in both APKs, filtering fo
 A separate earlier dexdump output had shown the factory descriptor Lcom/blankj/utilcode/util/ShellUtils$1;; the focused strings scan also surfaced ShellUtils$1 in both APKs.
 
 **Interpretation limit:** this is a difference in the output of a targeted string scan, not a definitive class-removal proof. strings can miss encoded, renamed, optimized, or otherwise represented code. The result justifies checking the actual DEX class/method inventory and call sites. It does not prove that the factory APK executed root commands, that the updated APK cannot do so, or that either APK is malicious. The previously observed install/uninstall and shell utility references remain present in both versions.
+
+
+## 6. Safe-stop status and protected settings service (2026-12-27)
+
+This section supersedes earlier pending-state notes where newer owner-provided outputs below are available.
+
+### Runtime state confirmed by owner-provided output
+
+- `persist.daemon12138_switch=0`.
+- `init.svc.daemon12138=stopped` after the owner issued the reversible runtime stop operation.
+- The subsequent process filter returned no `daemon12138`, `redroid`, `qemu`, `zerotier`, or TXCZ-named process.
+- The daemon binary remains at `/system/bin/daemon12138`; it was not deleted. Its previously recorded mode is `0000`, and the init service definitions remain present. A boot-time start attempt may still be triggered by the remaining init rule; do not claim the init configuration is permanently neutralized.
+- The user-updated `com.shzhtxcz.txbox` package was already disabled for user 0 in the previously captured package state.
+
+### TXCZ settings APK and active service
+
+Owner-provided read-only output identifies:
+
+- APK: `/system/app/TxczSetting/TxczSetting.apk`
+- Package: `com.android.tv.settings`
+- Version: `3.8.1112.rk11pro`, versionCode `168`, targetSdk `30`
+- Size: `11,092,719` bytes
+- SHA-256: `1b1ef78aeb68063ae0fd5d901fe7beaf5f9090d79fa5b96f865d2d14522a7464`
+- Active service: `com.android.tv.settings/com.shzhtxcz.txbox.service.TaitouService`
+- Process: PID `919`, UID `1000`; service record reports `startRequested=true` and a `BOOT_COMPLETED` start reason.
+
+### Safety decision
+
+The owner explicitly requires preserving both the projector's vendor settings interface and Android's system settings interface. Therefore:
+
+- Do not stop, disable, uninstall, clear data for, or modify `com.android.tv.settings`, `TxczSetting.apk`, or `TaitouService`.
+- Do not make broad process-kill or service-stop changes.
+- No further device-side changes are authorized by this status update.
+- The daemon is the only confirmed component already stopped; the TXCZ user package is already disabled. The active settings service is intentionally left running because its role and dependency on the settings UI are not established.
+- Future work should be limited to read-only evidence collection unless the owner separately approves a specific, reversible change after its impact is explained.
+
+This is a status record, not proof that all potentially unwanted components have been removed or that the daemon cannot be retriggered on a later boot.
