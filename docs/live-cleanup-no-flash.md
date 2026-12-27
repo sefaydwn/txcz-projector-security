@@ -124,3 +124,17 @@ Do not assume a reset removed the daemon. If reset restores the daemon or its in
 Record the device as **contained / best-effort cleaned**, not fully clean, unless all relevant persistence locations and runtime behavior have been checked. Since the known daemon and init definitions reside in system/vendor areas, no-flash cleanup cannot guarantee removal from the firmware image. A reset can undo user-data-level changes or restore vendor defaults.
 
 Status: procedure documented; device cleanup has not yet been performed by this document.
+
+
+## Live execution result — 2026-12-27
+
+The owner ran Stage 1 from a root shell and supplied the terminal output. Observed results:
+
+- Before the stop request, `init.svc.daemon12138` was `restarting`; `persist.daemon12138_switch` was already `0`.
+- `/system/bin/daemon12138` remained present at 10,763,632 bytes with mode `0000`, owner `root:shell`, and the previously recorded timestamps.
+- After `setprop persist.daemon12138_switch 0`, `stop daemon12138`, and a two-second wait, `init.svc.daemon12138` reported `stopped`.
+- The switch property remained `0`.
+- `ps -A | grep -i daemon12138` returned no matching process.
+- `init.svc_debug_pid.daemon12138` was empty in the post-stop check.
+
+Interpretation: the native init service was successfully stopped at the time of the check, and no daemon process was visible. The binary and init definitions remain; this is runtime containment, not eradication. The next required step is the read-only Stage 2 inventory before considering any TXCZ package changes.
