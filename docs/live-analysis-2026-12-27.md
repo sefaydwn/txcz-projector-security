@@ -145,3 +145,29 @@ These observations establish that TXCZ contains app-installation / uninstallatio
 
 ---
 Entry created from owner-provided device outputs in the 2026-12-27 conversation. No binary payloads or APK files were uploaded by this entry.
+
+
+## 5. Follow-up DEX string/class-descriptor comparison (2026-12-27)
+
+The owner ran a focused strings scan over classes.dex in both APKs, filtering for shell, root-command, installation, registration, and logging class names. Results:
+
+**Factory APK** /system/app/txczbox/txczbox.apk surfaced:
+- com/blankj/utilcode/util/ShellUtils
+- com/shzhtxcz/txbox/utils/ShellUtils2
+- com/shzhtxcz/txbox/utils/RootCommandExecutor
+- com/shzhtxcz/txbox/service/PreInstallIntentService
+- com/shzhtxcz/txbox/receiver/DynamicInstallUninstallBroadcastReceiver
+- com/shzhtxcz/txbox/receiver/InstallResultReceiver
+- com/shzhtxcz/txbox/receiver/UnInstallResultReceiver
+- com/shzhtxcz/txbox/service/RegisterService
+- com/shzhtxcz/txbox/service/LogService
+- com/shzhtxcz/txbox/model/UploadModelApk
+- Related source-name strings including RootCommandExecutor.java, ShellUtils.java, ShellUtils2.java, PreInstallIntentService.kt, and receiver/service source names.
+
+**Updated APK** /data/app/~~rpRLy4HZ9Ud-CIEyHcxIHw==/com.shzhtxcz.txbox-TdfMUunVbMT-4evNxHEAeg==/base.apk surfaced the same listed shell/install/register/log/upload classes except:
+- com/shzhtxcz/txbox/utils/RootCommandExecutor was not surfaced.
+- RootCommandExecutor.java was not surfaced.
+
+A separate earlier dexdump output had shown the factory descriptor Lcom/blankj/utilcode/util/ShellUtils$1;; the focused strings scan also surfaced ShellUtils$1 in both APKs.
+
+**Interpretation limit:** this is a difference in the output of a targeted string scan, not a definitive class-removal proof. strings can miss encoded, renamed, optimized, or otherwise represented code. The result justifies checking the actual DEX class/method inventory and call sites. It does not prove that the factory APK executed root commands, that the updated APK cannot do so, or that either APK is malicious. The previously observed install/uninstall and shell utility references remain present in both versions.
