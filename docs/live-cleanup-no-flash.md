@@ -1,0 +1,126 @@
+# No-flash live cleanup — best-effort procedure
+
+Date: 2026-12-27  
+Target: TXCZ / RK3326 / Android 12 projector, model property previously observed as rk3326_sgo.
+
+## Purpose
+
+This procedure is for owners who do not want to flash firmware. It documents reversible containment and carefully staged cleanup while Android is running. It is **not** a guarantee of complete eradication: a privileged component in /system and its init service definitions may remain, and a factory reset may restore or re-enable vendor components depending on the device's reset implementation.
+
+The known daemon binary was already observed with mode 0000, an owner-applied mitigation. That blocks execution but does not remove the binary or init definitions.
+
+## Safety rules
+
+- Disconnect Wi-Fi / Ethernet before cleanup and keep the projector off sensitive networks.
+- Preserve hashes, logs, APKs, and init configuration as evidence before changing them.
+- Do not execute the daemon, chmod it executable, or delete arbitrary files from /system, /vendor, /product, /odm, or /data.
+- Do not disable TXCZ or other vendor packages until checking whether they provide the launcher, settings, input, projection, or remote-control functions needed by the device.
+- Do not remove `com.aispeech.tvui`, `com.bozee.usbdisplay`, or `com.rockchip.itvbox` merely because TXCZ is recorded as their installer. Installer attribution does not prove maliciousness or dependency.
+- Keep a way to re-enable any package disabled during testing.
+
+## Stage 1 — immediate reversible containment
+
+Run as root:
+
+```sh
+su
+echo "=== daemon state before ==="
+getprop init.svc.daemon12138
+getprop persist.daemon12138_switch
+stat /system/bin/daemon12138 2>&1
+
+echo "=== request service stop ==="
+setprop persist.daemon12138_switch 0
+stop daemon12138
+sleep 2
+
+echo "=== daemon state after ==="
+getprop init.svc.daemon12138
+getprop persist.daemon12138_switch
+ps -A | grep -i daemon12138
+ls -ld /proc/$(getprop init.svc_debug_pid.daemon12138) 2>&1
+```
+
+Expected: switch property is 0; daemon service is not running; daemon file remains mode 0000. The debug PID property may be stale, so verify with `ps` and `/proc`; do not treat the property alone as proof of a live process.
+
+If the service immediately returns to a start loop, do not start changing init files blindly. Capture the service state and logs first. The boot-completed init trigger may be separate from the vendor property trigger.
+
+## Stage 2 — inventory before disabling TXCZ
+
+Run read-only checks and save their output:
+
+```sh
+su
+echo "=== package paths and enabled state ==="
+pm path com.shzhtxcz.txbox
+pm list packages -d | grep -E 'txbox|aispeech|bozee|rockchip'
+dumpsys package com.shzhtxcz.txbox | grep -iE 'versionName|versionCode|enabled=|User 0|stopped=|enabledComponents|disabledComponents'
+echo "=== launcher candidates ==="
+cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+echo "=== TXCZ components ==="
+dumpsys package com.shzhtxcz.txbox | grep -iE 'Activity|Service|Receiver|Provider|TaitouService'
+echo "=== daemon init references ==="
+grep -R -n 'daemon12138' /system/etc/init /vendor/etc/init /product/etc/init /odm/etc/init 2>/dev/null
+```
+
+Do not disable the TXCZ package until it is clear whether it owns the HOME launcher or essential settings/input services. Earlier evidence showed a TXCZ service in `com.android.tv.settings`; that dependency must be assessed before disabling the package.
+
+## Stage 3 — optional reversible TXCZ disable test
+
+Only after confirming that TXCZ is not the active HOME launcher and does not provide essential device controls, the owner may choose a reversible user-0 disable test:
+
+```sh
+su
+pm disable-user --user 0 com.shzhtxcz.txbox
+pm list packages -d | grep com.shzhtxcz.txbox
+```
+
+If the launcher, settings, remote, projection, or input behavior breaks, restore immediately:
+
+```sh
+su
+pm enable com.shzhtxcz.txbox
+```
+
+This disables the package for Android user 0; it does not remove its system APK from the read-only system image and does not prove that all related components are gone.
+
+## Stage 4 — data cleanup (only after package dependency review)
+
+Do not recursively delete guessed directories. First inspect package-owned data paths and any package-specific files. Preserve evidence before removal. A package data clear can erase settings and local state, and may not remove system-level code or init services.
+
+If the owner elects to clear TXCZ app data after confirming the impact, the Android package manager operation is:
+
+```sh
+su
+pm clear com.shzhtxcz.txbox
+```
+
+This is destructive to that app's local data and is not a malware eradication guarantee. Do not run it until the owner has decided that losing the app's local settings/data is acceptable.
+
+## Stage 5 — after every factory reset
+
+A factory reset may clear user data but may not replace the system/vendor partitions. Repeat the following checks after each reset:
+
+- Verify `/system/bin/daemon12138` exists or not, and record its mode, size, and SHA-256.
+- Verify `persist.daemon12138_switch` and `init.svc.daemon12138`.
+- Search init directories for daemon service definitions.
+- Check whether TXCZ is enabled and whether its package version changed.
+- Reapply reversible containment only after confirming current state.
+- Keep the device disconnected from sensitive networks until checks pass.
+
+Do not assume a reset removed the daemon. If reset restores the daemon or its init rules, the no-flash cleanup is only a temporary mitigation.
+
+## Current case-specific facts
+
+- `/system/bin/daemon12138` was observed at 10,763,632 bytes, owner root:group shell, SELinux label `u:object_r:system_file:s0`, mode 0000.
+- `persist.daemon12138_switch` was observed as 0 while `init.svc.daemon12138` reported restarting in earlier snapshots.
+- `/system/etc/init/vendor.daemon12138.rc` defines the native service and starts it on `sys.boot_completed=1`.
+- `/vendor/etc/init/hw/init.rk30board.rc` separately starts/stops it according to `persist.daemon12138_switch`.
+- TXCZ package `com.shzhtxcz.txbox` has shell/install-related class references. Its exact operational role and dependencies must be checked before disabling it.
+- TXCZ was recorded as installer for `com.aispeech.tvui`, `com.bozee.usbdisplay`, and `com.rockchip.itvbox`; this does not by itself justify removing those packages.
+
+## Completion criteria
+
+Record the device as **contained / best-effort cleaned**, not fully clean, unless all relevant persistence locations and runtime behavior have been checked. Since the known daemon and init definitions reside in system/vendor areas, no-flash cleanup cannot guarantee removal from the firmware image. A reset can undo user-data-level changes or restore vendor defaults.
+
+Status: procedure documented; device cleanup has not yet been performed by this document.
