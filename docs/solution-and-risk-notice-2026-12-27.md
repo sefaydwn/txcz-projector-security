@@ -12,7 +12,7 @@ The work below records the state and actions reported by the owner. It is a case
 2. **The daemon service was stopped.** The owner set `persist.daemon12138_switch=0` and ran the Android init service stop operation. The subsequent output showed `init.svc.daemon12138=stopped`, the switch property at `0`, and no matching daemon process in `ps`.
 3. **The owner reports multiple subsequent device restarts.** According to the owner, the daemon has not been able to run after those restarts. The mode-`0000` execution block remains a key part of this outcome.
 4. **The TXCZ user package was already disabled for Android user 0.** This was observed in package-manager output; this document does not claim that disabling it alone stops every vendor component.
-5. **The projector's settings components were preserved.** Neither the Android TV settings package `com.android.tv.settings` nor its active `TaitouService` was stopped, disabled, uninstalled, or modified. The projector's own settings interface was also left intact.
+5. **The Android TV settings service was preserved.** The package `com.android.tv.settings` and its active `TaitouService` were not stopped, disabled, uninstalled, or modified. The package `com.shzhtxcz.txbox` was already disabled in an earlier device state; this final safe-stop work did not newly disable it. The exact mapping between that package and the projector's separate vendor settings screen was not conclusively established, so this report does not claim that the two settings interfaces have been fully reverse-mapped.
 
 ### Verified state versus limits
 
