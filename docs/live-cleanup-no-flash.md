@@ -182,3 +182,28 @@ The owner supplied output from the follow-up checks:
 - No init files were edited. No package was newly disabled, no package data was cleared, and no files were deleted in this stage.
 
 Interpretation: retain the current runtime containment. Do not edit the init definitions or disable `com.android.tv.settings` / TXCZ-related system components until their implementation and device-control dependencies are understood. Next checks should inspect the TxczSetting APK/package metadata and service-specific runtime details, while continuing to monitor `init.svc.daemon12138` and the daemon process list. A reboot test is not recommended until the user understands that the boot-completed init rule may attempt to start the daemon again.
+
+
+---
+
+## Final status update — 2026-12-27 (supersedes earlier next-step wording)
+
+The owner reports that the projector has been restarted multiple times since the daemon execution block was applied and that `daemon12138` has not been able to run. The last captured live checks showed:
+
+- `persist.daemon12138_switch=0`
+- `init.svc.daemon12138=stopped`
+- no `daemon12138` process in the process list
+- the daemon binary still present with mode `0000`
+- the init service definitions still present
+
+This should be described as **best-effort runtime containment**, not complete removal from firmware.
+
+The TXCZ user package `com.shzhtxcz.txbox` was already disabled for user 0 in the captured state. The separate `com.android.tv.settings` package and its active `TaitouService` were deliberately left running. The projector's vendor settings interface and Android settings interface must both be preserved.
+
+### Warning about optional sections above
+
+The earlier Stage 3 (disabling TXCZ) and Stage 4 (clearing TXCZ data) sections are historical technical notes, **not recommendations from this project**. They were not part of the final safe-stop work and should not be followed as general HY300 instructions. Disabling vendor settings or clearing its data can break the projector's settings, launcher, remote-control, projection, input, or update functions. The project does not recommend those actions.
+
+Likewise, editing init files, deleting system/vendor files, bind-mounting over firmware components, changing SELinux policy, or flashing an unverified image are not recommended. Such changes require exact-board knowledge and a verified recovery route and remain the responsibility of an owner who independently chooses to proceed.
+
+See [Solution and risk notice](solution-and-risk-notice-2026-12-27.md) for the final case status and full safety boundary.
