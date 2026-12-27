@@ -2,9 +2,9 @@
 
 <img src="assets/txcz-research-banner.svg" alt="TXCZ projector cybersecurity and digital forensics research banner" width="100%">
 
-# 🔎 TXCZ Projector Security Research
+# HY300 Pro Projector Virus & Malware Investigation — TXCZ / RK3326 / daemon12138
 
-### One device. A documented investigation. Evidence before assumptions.
+### HY300 Pro virus check · Android projector malware research · GreedyRat / daemon12138 case study
 
 <p>
   <img src="https://img.shields.io/badge/CASE-OPEN-0ea5e9?style=for-the-badge">
@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/METHOD-STATIC%20%2B%20LIVE%20EVIDENCE-7c3aed?style=for-the-badge">
 </p>
 
-[📚 Casebook](docs/field-guide.md) · [🧾 Findings](docs/findings.md) · [🕒 Timeline](docs/research-timeline.md) · [🧭 Next steps](docs/next-session.md) · [📟 Logcat review](docs/logcat-analysis-2026-12-19.md) · [🧪 Live analysis — 2026-12-27](docs/live-analysis-2026-12-27.md) · [🛡️ Cleanup & recovery plan](docs/cleanup-and-recovery-plan.md) · [🧹 No-flash live cleanup](docs/live-cleanup-no-flash.md)
+[🛡️ Solution & risk notice](docs/solution-and-risk-notice-2026-12-27.md) · [📚 Casebook](docs/field-guide.md) · [🧾 Findings](docs/findings.md) · [🕒 Timeline](docs/research-timeline.md) · [🧭 Next steps](docs/next-session.md) · [📟 Logcat review](docs/logcat-analysis-2026-12-19.md) · [🧪 Live analysis — 2026-12-27](docs/live-analysis-2026-12-27.md) · [🛡️ Cleanup & recovery plan](docs/cleanup-and-recovery-plan.md) · [🧹 No-flash live cleanup](docs/live-cleanup-no-flash.md)
 
 </div>
 
@@ -21,7 +21,7 @@
 
 ## 🧭 What is this project?
 
-This is the public research notebook for a **single TXCZ-branded RK3326 Android projector**. The investigation began after the owner noticed suspicious background behavior and identified an unfamiliar system binary named `daemon12138`.
+This is an independent **HY300 Pro projector virus and Android projector malware investigation** documenting one TXCZ-firmware Rockchip RK3326 projector running Android 12. The case began when the owner identified an unfamiliar privileged system binary named `daemon12138`, later associated by exact sample hash with the GreedyRat threat research context. The repository includes device-specific evidence, a practical containment outcome, and explicit warnings about risky cleanup steps. Search topics include HY300 Pro virus, HY300 projector malware, Android projector security, TXCZ firmware, RK3326 malware, daemon12138, and GreedyRat.
 
 The goal is to understand what is on this device, what it can do, what actually happened, and what can safely be done next.
 
@@ -37,7 +37,7 @@ The goal is to understand what is on this device, what it can do, what actually 
 | Later init behavior | Attempts after the permission block failed with `Permission denied` / status 127. |
 | Earlier runtime evidence | A root process (PID 855) was observed before the permission block, after standby. |
 | Active C2 attribution | Not established from the captured network snapshots. |
-| Overall status | Investigation ongoing; safe remediation and firmware provenance remain open. |
+| Current daemon state | Owner reports multiple reboots after the execution block; daemon has not been able to run. Last captured checks showed service `stopped` and no daemon process. |\n| TXCZ user package | `com.shzhtxcz.txbox` was already disabled for Android user 0 in captured package state. |\n| Settings safety | Projector settings and Android TV settings were preserved; active `TaitouService` was not stopped or modified. |\n| Overall status | Best-effort containment on the examined device; firmware-level eradication is not established. |
 
 <details>
 <summary>🧪 What the strongest sample match means</summary>
@@ -88,7 +88,7 @@ flowchart TD
 | [📟 Logcat review — 2026-12-19](docs/logcat-analysis-2026-12-19.md) | 7,457-line Bugjaeger logcat review: daemon restart loop, DoT, ADB/scrcpy and audit limits |
 | [🧪 Live analysis — 2026-12-27](docs/live-analysis-2026-12-27.md) | Latest daemon PID/service checks and factory-versus-updated TXCZ APK/DEX comparison |
 | [🛡️ Cleanup & recovery plan](docs/cleanup-and-recovery-plan.md) | Safe containment, exact-firmware requirements, clean reinstall and post-flash verification checklist |
-| [🧹 No-flash live cleanup](docs/live-cleanup-no-flash.md) | Reversible on-device containment, TXCZ dependency checks and repeat-after-reset procedure without flashing |
+| [🧹 No-flash live cleanup](docs/live-cleanup-no-flash.md) | Device-specific containment record and read-only checks; risky optional actions are not recommendations |\n| [🛡️ Solution & risk notice](docs/solution-and-risk-notice-2026-12-27.md) | What was actually done, what remains, why both settings interfaces were preserved, and which risky actions this project does not recommend |
 | [➡️ Next session handoff](docs/next-session.md) | The exact next tasks and unresolved questions |
 
 ## 🧷 Evidence rules
@@ -106,7 +106,7 @@ The suspicious binary is preserved as evidence and is **not to be executed**. Th
 
 The projector should remain off sensitive networks while the investigation continues. Do not flash firmware until the exact board revision and a trustworthy matching image have been established.
 
-## 🤝 Research references
+## 🔎 Search terms and scope\n\nThis repository is intended to help owners researching phrases such as **HY300 Pro virus**, **HY300 projector malware**, **HY300 Pro malware removal**, **Android projector virus**, **TXCZ firmware security**, **RK3326 Android malware**, **daemon12138**, and **GreedyRat Android TV box malware**. These terms describe the subject of this single-device investigation; they are not a claim that every HY300 or HY300 Pro projector is infected. HY300 is used across multiple hardware variants, so always verify the actual SoC and firmware before applying another owner's findings.\n\n## 🤝 Research references
 
 - [QiAnXin XLab — GreedyRat technical investigation](https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire/)
 - [Independent HY300 field report — MALWARE_FINDINGS.md](https://opencode.terrychan.org/BruBread/Hy300-Root/blob/main/MALWARE_FINDINGS.md)
@@ -118,6 +118,6 @@ The projector should remain off sensitive networks while the investigation conti
 
 **🔐 Preserve evidence. Verify every claim. Change nothing blindly.**
 
-<sub>Maintained as an owner-led device investigation · Last editorial refresh: 19 December 2026</sub>
+<sub>Maintained as an owner-led device investigation · Last editorial refresh: 27 December 2026</sub>
 
 </div>
